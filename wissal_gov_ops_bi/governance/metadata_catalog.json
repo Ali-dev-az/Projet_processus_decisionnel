@@ -1,0 +1,141 @@
+{
+  "catalog_name": "MaintiPredictive IoT Lakehouse Catalog",
+  "version": "1.0.0",
+  "updated_at": "2026-12-13T20:50:00Z",
+  "governance_owner": "Wissal Arras",
+  "mlflow_registry": {
+    "tracking_uri": "http://mlflow:5000",
+    "experiment_name": "cmapss_rul_predictive_maintenance",
+    "registered_models": [
+      {
+        "name": "cmapss_rul_regressor",
+        "stage": "Production",
+        "algorithm": "Spark MLlib GBTRegressor",
+        "target": "RUL (plafonnee a 125 cycles)"
+      },
+      {
+        "name": "cmapss_failure_classifier",
+        "stage": "Production",
+        "algorithm": "Spark MLlib RandomForestClassifier",
+        "target": "failure_imminent (1 si RUL <= 15)"
+      }
+    ]
+  },
+  "quality_documentation": {
+    "tool": "Great Expectations 1.25.0",
+    "report_json": "ali_ingestion_lakehouse/great_expectations_report.json",
+    "data_docs_dir": "ali_ingestion_lakehouse/great_expectations/gx/uncommitted/data_docs/local_site"
+  },
+  "datasets": [
+    {
+      "id": "raw_cmapss_batch",
+      "layer": "RAW",
+      "format": "Text (whitespace-separated)",
+      "location": "s3a://lakehouse/raw/cmapss/",
+      "owner": "Ali Azzouzi",
+      "description": "Jeu historique NASA C-MAPSS FD001 a FD004 + RUL_FD00X pour entrainement et evaluation.",
+      "upstream": [],
+      "downstream": ["gold_rul_models"]
+    },
+    {
+      "id": "kafka_iot_engines_telemetry",
+      "layer": "STREAM",
+      "format": "JSON",
+      "location": "kafka://kafka:9092/iot.engines.telemetry",
+      "owner": "Ali Azzouzi",
+      "retention": "168h / 1 GiB",
+      "description": "Topic Kafka alimente par le simulateur MQTT via Mosquitto et Kafka Connect (Stream Reactor).",
+      "upstream": ["mqtt_sensors_engines_telemetry"],
+      "downstream": ["bronze_engine_telemetry", "replay_engine_telemetry"]
+    },
+    {
+      "id": "bronze_engine_telemetry",
+      "layer": "BRONZE",
+      "format": "Delta Lake",
+      "location": "s3a://lakehouse/bronze/engine_telemetry",
+      "owner": "Ali Azzouzi",
+      "description": "Stockage brut immuable des 28 champs JSON + metadonnees Kafka + ingestion_timestamp.",
+      "upstream": ["kafka_iot_engines_telemetry"],
+      "downstream": ["silver_engine_telemetry_clean", "quarantine_engine_telemetry"]
+    },
+    {
+      "id": "quarantine_engine_telemetry",
+      "layer": "QUARANTINE",
+      "format": "Delta Lake",
+      "location": "s3a://lakehouse/quarantine/engine_telemetry",
+      "owner": "Ali Azzouzi",
+      "consumers": ["Wissal Arras"],
+      "description": "Enregistrements rejetes par le controle qualite (colonnes Bronze + rejection_reason + check_timestamp).",
+      "upstream": ["bronze_engine_telemetry"],
+      "downstream": ["pg_quality_check_metrics"]
+    },
+    {
+      "id": "silver_engine_telemetry_clean",
+      "layer": "SILVER",
+      "format": "Delta Lake",
+      "location": "s3a://lakehouse/silver/engine_telemetry_clean",
+      "owner": "Ali Azzouzi",
+      "consumers": ["Adam Tafrhy"],
+      "columns_count": 22,
+      "primary_key": ["unit_id", "time_cycles"],
+      "description": "Donnees nettoyees, typees, dedupliquees sur (unit_id, time_cycles), 6 capteurs constants supprimes (s_1, s_5, s_10, s_16, s_18, s_19).",
+      "upstream": ["bronze_engine_telemetry"],
+      "downstream": ["gold_engine_features"]
+    },
+    {
+      "id": "gold_engine_features",
+      "layer": "GOLD",
+      "format": "Delta Lake",
+      "location": "s3a://lakehouse/gold/engine_features",
+      "owner": "Adam Tafrhy",
+      "columns_count": 53,
+      "description": "Features MLlib distribuees : colonnes Silver + moyennes et ecarts-types glissants (window_size_used = 5 ou 10) sur les 15 capteurs actifs.",
+      "upstream": ["silver_engine_telemetry_clean"],
+      "downstream": ["gold_engine_predictions"]
+    },
+    {
+      "id": "gold_engine_predictions",
+      "layer": "GOLD",
+      "format": "Delta Lake + PostgreSQL (bi_gold.gold_engine_predictions)",
+      "location": "s3a://lakehouse/gold/engine_predictions",
+      "owner": "Adam Tafrhy",
+      "consumers": ["Wissal Arras"],
+      "primary_key": ["unit_id", "time_cycles", "window_size_used"],
+      "description": "Predictions temps reel de RUL, failure_imminent (0/1) et criticality_level (NORMAL / VIGILANCE / CRITIQUE).",
+      "upstream": ["gold_engine_features", "mlflow:cmapss_rul_regressor", "mlflow:cmapss_failure_classifier"],
+      "downstream": ["gold_cube_fleet_health", "grafana_realtime_monitoring"]
+    },
+    {
+      "id": "gold_cube_fleet_health",
+      "layer": "GOLD",
+      "format": "Delta Lake + PostgreSQL (bi_gold.gold_cube_fleet_health)",
+      "location": "s3a://lakehouse/gold/cube_fleet_health",
+      "owner": "Adam Tafrhy",
+      "consumers": ["Wissal Arras"],
+      "description": "Cube analytique Spark SQL CUBE(criticality_level, cycle_bucket) synchronise vers PostgreSQL pour Apache Superset.",
+      "upstream": ["gold_engine_predictions"],
+      "downstream": ["superset_fleet_dashboard"]
+    },
+    {
+      "id": "pg_quality_check_metrics",
+      "layer": "GOVERNANCE",
+      "format": "PostgreSQL",
+      "location": "postgresql://postgres:5432/bi_gold/quality_check_metrics",
+      "owner": "Wissal Arras",
+      "producers": ["Ali Azzouzi"],
+      "description": "Historique des taux de conformite Great Expectations et volumetries valides / quarantaine.",
+      "upstream": ["silver_engine_telemetry_clean", "quarantine_engine_telemetry"],
+      "downstream": ["grafana_realtime_monitoring"]
+    },
+    {
+      "id": "pg_maintenance_logs_pseudonymized",
+      "layer": "GOVERNANCE",
+      "format": "PostgreSQL",
+      "location": "postgresql://postgres:5432/bi_gold/maintenance_logs_pseudonymized",
+      "owner": "Wissal Arras",
+      "description": "Journaux d'intervention maintenance dont l'identifiant technicien est pseudonymise par hachage SHA-256 (RGPD Privacy by Design).",
+      "upstream": ["gold_engine_predictions"],
+      "downstream": ["superset_fleet_dashboard", "registre_rgpd"]
+    }
+  ]
+}

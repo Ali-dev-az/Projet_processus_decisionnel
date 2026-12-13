@@ -1,15 +1,17 @@
-
 services:
   # Broker MQTT
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto
+    hostname: mosquitto
     ports:
       - "1883:1883"
     volumes:
       - ./mosquitto/config:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
+    networks:
+      - lakehouse_net
     restart: unless-stopped
 
   # Apache Kafka en mode KRaft
@@ -40,9 +42,14 @@ services:
       KAFKA_NUM_PARTITIONS: 1
       KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
 
+      # Politique de rétention bornée (Architecture Kappa)
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_RETENTION_BYTES: 1073741824
+    networks:
+      - lakehouse_net
     restart: unless-stopped
 
-  # Kafka Connect
+  # Kafka Connect (MQTT Source Connector)
   kafka-connect:
     build:
       context: ./kafka-connect
@@ -51,32 +58,140 @@ services:
     hostname: kafka-connect
     depends_on:
       - kafka
+      - mosquitto
     ports:
       - "8083:8083"
     volumes:
       - ./kafka-connect/connect-distributed.properties:/opt/kafka/config/connect-distributed.properties:ro
+    networks:
+      - lakehouse_net
     restart: unless-stopped
-  # Stockage objet S3 compatible pour le Lakehouse
+
+  # Enregistrement automatique du connecteur MQTT Source dans Kafka Connect
+  kafka-connect-init:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    container_name: kafka-connect-init
+    depends_on:
+      - kafka-connect
+    volumes:
+      - ./ali_ingestion_lakehouse/kafka_connect_mqtt.json:/config/kafka_connect_mqtt.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Attente de Kafka Connect sur http://kafka-connect:8083..."
+        until curl -sf http://kafka-connect:8083/connectors >/dev/null 2>&1; do
+          sleep 2
+        done
+        if curl -sf http://kafka-connect:8083/connectors/mqtt-engine-source >/dev/null 2>&1; then
+          echo "Connecteur mqtt-engine-source deja enregistre."
+        else
+          echo "Enregistrement du connecteur mqtt-engine-source..."
+          curl -sf -X POST -H "Content-Type: application/json" \
+            --data @/config/kafka_connect_mqtt.json \
+            http://kafka-connect:8083/connectors
+          echo ""
+        fi
+    networks:
+      - lakehouse_net
+    restart: "no"
+
+  # Stockage objet S3 compatible (MinIO / SILO) pour le Lakehouse Delta Lake
   minio:
     image: docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     container_name: minio
+    hostname: minio
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     volumes:
       - minio_data:/data
+    networks:
+      - lakehouse_net
     restart: unless-stopped
 
+  # Initialisation automatique du bucket lakehouse et des donnees brutes C-MAPSS
+  minio-init:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    container_name: minio-init
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - ./data/raw:/raw:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Attente de MinIO sur http://minio:9000..."
+        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
+          sleep 2
+        done
+        mc mb --ignore-existing local/lakehouse
+        mc cp /raw/*.txt local/lakehouse/raw/cmapss/ >/dev/null 2>&1 || true
+        echo "Bucket lakehouse et C-MAPSS prets."
+    networks:
+      - lakehouse_net
+    restart: "no"
+
+  # PostgreSQL (bases bi_gold, mlflow, airflow)
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    hostname: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_BI_DB:-bi_gold}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init_databases.sql:/docker-entrypoint-initdb.d/init_databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bi_gold"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - lakehouse_net
+    restart: unless-stopped
+
+  # MLflow Tracking & Model Registry Server
+  mlflow:
+    build:
+      context: ./mlflow
+      dockerfile: Dockerfile
+    container_name: mlflow
+    hostname: mlflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    networks:
+      - lakehouse_net
+    restart: unless-stopped
 
   # Spark Master
   spark-master:
-    image: apache/spark:4.1.2
+    build:
+      context: ./spark
+      dockerfile: Dockerfile
+    image: maintipredictive-spark:4.1.2
     container_name: spark-master
     hostname: spark-master
+    depends_on:
+      - minio
+      - minio-init
+      - kafka
+      - mlflow
     command:
       - /opt/spark/bin/spark-class
       - org.apache.spark.deploy.master.Master
@@ -90,16 +205,32 @@ services:
       - "7077:7077"
       - "8080:8080"
     environment:
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      AWS_EC2_METADATA_DISABLED: "true"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PGHOST: postgres
+      PGPORT: "5432"
+      POSTGRES_BI_DB: ${POSTGRES_BI_DB:-bi_gold}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     volumes:
+      - .:/opt/project
       - ./ali_ingestion_lakehouse/spark:/opt/spark-apps
       - ./data/spark-checkpoints:/opt/spark/checkpoints
+    networks:
+      - lakehouse_net
     restart: unless-stopped
 
-  # Spark Worker
+  # Spark Worker (port hôte déplacé sur 8082 pour laisser 8081 libre à Airflow)
   spark-worker:
-    image: apache/spark:4.1.2
+    build:
+      context: ./spark
+      dockerfile: Dockerfile
+    image: maintipredictive-spark:4.1.2
     container_name: spark-worker
     hostname: spark-worker
     depends_on:
@@ -115,8 +246,184 @@ services:
       - --memory
       - "2g"
     ports:
-      - "8081:8081"
+      - "8082:8081"
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      AWS_EC2_METADATA_DISABLED: "true"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PGHOST: postgres
+      PGPORT: "5432"
+      POSTGRES_BI_DB: ${POSTGRES_BI_DB:-bi_gold}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - .:/opt/project
+      - ./ali_ingestion_lakehouse/spark:/opt/spark-apps
+      - ./data/spark-checkpoints:/opt/spark/checkpoints
+    networks:
+      - lakehouse_net
     restart: unless-stopped
+
+  # ============================================================================
+  # Gouvernance, Orchestration & BI (Airflow, Superset, Grafana)
+  # ============================================================================
+
+  airflow-init:
+    build:
+      context: ./airflow
+      dockerfile: Dockerfile
+    image: maintipredictive-airflow:2.8.1
+    container_name: airflow-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        airflow db migrate && \
+        airflow users create --username "${AIRFLOW_ADMIN_USER:-admin}" --firstname Admin --lastname MaintiPredictive --role Admin --email admin@maintipredictive.local --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" || true
+    networks:
+      - lakehouse_net
+    restart: "no"
+
+  airflow-webserver:
+    build:
+      context: ./airflow
+      dockerfile: Dockerfile
+    image: maintipredictive-airflow:2.8.1
+    container_name: airflow-webserver
+    hostname: airflow-webserver
+    group_add:
+      - "0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    ports:
+      - "8081:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - .:/opt/project
+      - ./wissal_gov_ops_bi/airflow_dags:/opt/airflow/dags
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: webserver
+    networks:
+      - lakehouse_net
+    restart: unless-stopped
+
+  airflow-scheduler:
+    build:
+      context: ./airflow
+      dockerfile: Dockerfile
+    image: maintipredictive-airflow:2.8.1
+    container_name: airflow-scheduler
+    hostname: airflow-scheduler
+    group_add:
+      - "0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - .:/opt/project
+      - ./wissal_gov_ops_bi/airflow_dags:/opt/airflow/dags
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: scheduler
+    networks:
+      - lakehouse_net
+    restart: unless-stopped
+
+  superset:
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    image: maintipredictive-superset:4.0.2
+    container_name: superset
+    hostname: superset
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-maintipredictive_superset_dev_key}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_BI_DB: ${POSTGRES_BI_DB:-bi_gold}
+      FLASK_APP: superset
+    volumes:
+      - superset_home:/app/superset_home
+      - ./wissal_gov_ops_bi/superset_exports:/app/superset_exports
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        superset db upgrade && \
+        superset fab create-admin --username admin --firstname Admin --lastname MaintiPredictive --email admin@maintipredictive.local --password admin || true && \
+        superset init && \
+        python /app/superset_exports/bootstrap_superset.py && \
+        superset run -p 8088 -h 0.0.0.0 --with-threads
+    networks:
+      - lakehouse_net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: grafana
+    hostname: grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./wissal_gov_ops_bi/grafana_provisioning:/etc/grafana/provisioning
+    networks:
+      - lakehouse_net
+    restart: unless-stopped
+
+networks:
+  lakehouse_net:
+    name: lakehouse_net
+    driver: bridge
 
 volumes:
   minio_data:
+  postgres_data:
+  mlflow_artifacts:
+  superset_home:
+  grafana_data:

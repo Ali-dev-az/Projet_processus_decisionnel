@@ -1,225 +1,186 @@
+"""Silver transformation & Quarantine routing job (Bronze/Replay -> Silver + Quarantine)."""
 
-from pyspark.sql import SparkSession # type: ignore
-from pyspark.sql.functions import ( # type: ignore
+import argparse
+import sys
+from pathlib import Path
+
+from pyspark.sql import Window  # type: ignore
+from pyspark.sql.functions import (  # type: ignore
+    coalesce,
     col,
-    count,
+    current_timestamp,
+    expr,
     isnan,
     lit,
+    row_number,
     when,
-    concat_ws
-)
-from functools import reduce
-
-# ============================================================
-# 1. CONFIGURATION SPARK ET DELTA LAKE
-# ============================================================
-
-spark = (
-    SparkSession.builder
-    .appName("MaintiPredictive-Silver")
-    .getOrCreate()
 )
 
-spark.sparkContext.setLogLevel("WARN")
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-BRONZE_PATH = "s3a://lakehouse/bronze/engine_telemetry"
-SILVER_PATH = "s3a://lakehouse/silver/engine_telemetry_clean"
-QUARANTINE_PATH = "s3a://lakehouse/quarantine/engine_telemetry"
-
-# ============================================================
-# 2. LECTURE DE BRONZE
-# ============================================================
-
-print("\n=== Lecture de Bronze ===")
-
-bronze_df = (
-    spark.read
-    .format("delta")
-    .load(BRONZE_PATH)
+from schema_config import (  # noqa: E402
+    ACTIVE_SENSORS,
+    BRONZE_NUMERIC_COLUMNS,
+    BRONZE_PATH,
+    OP_SETTINGS,
+    QUARANTINE_PATH,
+    REPLAY_PATH,
+    SENSOR_BOUNDS,
+    SILVER_COLUMNS,
+    SILVER_PATH,
 )
+from spark_utils import create_spark_session  # noqa: E402
 
-print(f"Nombre de lignes Bronze : {bronze_df.count()}")
 
-# ============================================================
-# 3. SUPPRESSION DES DOUBLONS
-# ============================================================
+def transform_silver(source: str = "bronze") -> None:
+    """Validate Bronze/Replay records, route invalid rows to Quarantine, and write Silver."""
+    spark = create_spark_session("MaintiPredictive-Silver")
+    spark.conf.set("spark.sql.constraintPropagation.enabled", "false")
+    source_path = REPLAY_PATH if source == "replay" else BRONZE_PATH
 
-print("\n=== Suppression des doublons ===")
+    print(f"\n=== Lecture de la source ({source}) : {source_path} ===")
+    raw_df = spark.read.format("delta").load(source_path)
+    total_count = raw_df.count()
+    print(f"Nombre total de lignes lues : {total_count}")
 
-deduplicated_df = bronze_df.dropDuplicates(
-    ["unit_id", "time_cycles"]
-)
+    # Normalize replay_timestamp -> ingestion_timestamp if reading from replay table
+    if "ingestion_timestamp" not in raw_df.columns and "replay_timestamp" in raw_df.columns:
+        raw_df = raw_df.withColumn("ingestion_timestamp", col("replay_timestamp"))
 
-print(
-    f"Lignes après dédoublonnage : "
-    f"{deduplicated_df.count()}"
-)
+    # Tolerant cast (try_cast for Spark 4.x ANSI mode) keeping raw columns for Quarantine
+    typed_df = (
+        raw_df
+        .withColumn("unit_id", expr("try_cast(unit_id AS INT)"))
+        .withColumn("time_cycles", expr("try_cast(time_cycles AS INT)"))
+        .withColumn("event_timestamp_parsed", expr("try_cast(event_timestamp AS TIMESTAMP)"))
+    )
+    for c in BRONZE_NUMERIC_COLUMNS:
+        typed_df = typed_df.withColumn(c, expr(f"try_cast({c} AS DOUBLE)"))
 
-# ============================================================
-# 4. IDENTIFICATION DES CAPTEURS FD001 CONSTANTS
-# ============================================================
-
-# Ces capteurs sont constants dans le jeu FD001.
-CONSTANT_SENSORS = [
-    "s_1", "s_5", "s_10",
-    "s_16", "s_18", "s_19"
-]
-
-# ============================================================
-# 5. REGLES DE QUALITE
-# ============================================================
-
-required_columns = [
-    "unit_id",
-    "time_cycles",
-    "event_timestamp",
-    "source_name"
-]
-
-sensor_columns = [
-    f"s_{i}" for i in range(1, 22)
-]
-
-numeric_columns = [
-    "op_setting_1",
-    "op_setting_2",
-    "op_setting_3"
-] + sensor_columns
-
-# Détection des champs obligatoires absents
-missing_condition = reduce(
-    lambda a, b: a | b,
-    [col(c).isNull() for c in required_columns]
-)
-
-# Identifiant moteur et cycle strictement positifs
-invalid_id_condition = (
-    (col("unit_id") <= 0) |
-    (col("time_cycles") <= 0)
-)
-
-# Détection des valeurs numériques nulles ou non finies
-invalid_numeric_conditions = []
-
-for column_name in numeric_columns:
-    invalid_numeric_conditions.append(
-        col(column_name).isNull() |
-        isnan(col(column_name)) |
-        (col(column_name) == float("inf")) |
-        (col(column_name) == float("-inf"))
+    missing_check = when(
+        col("unit_id").isNull()
+        | col("time_cycles").isNull()
+        | col("event_timestamp_parsed").isNull()
+        | col("source_name").isNull()
+        | (col("source_name") == ""),
+        lit("Champ obligatoire ou timestamp ISO-8601 manquant/invalide"),
     )
 
-invalid_numeric_condition = reduce(
-    lambda a, b: a | b,
-    invalid_numeric_conditions
-)
-
-# Combinaison des règles
-invalid_condition = (
-    missing_condition |
-    invalid_id_condition |
-    invalid_numeric_condition
-)
-
-# ============================================================
-# 6. SEPARATION SILVER / QUARANTINE
-# ============================================================
-
-print("\n=== Application des règles de qualité ===")
-
-classified_df = deduplicated_df.withColumn(
-    "rejection_reason",
-    when(
-        missing_condition,
-        lit("Champ obligatoire manquant")
-    ).when(
-        invalid_id_condition,
-        lit("Identifiant moteur ou cycle invalide")
-    ).when(
-        invalid_numeric_condition,
-        lit("Valeur numérique absente ou non finie")
+    invalid_id_check = when(
+        (col("unit_id") <= 0) | (col("time_cycles") < 1),
+        lit("Identifiant moteur (unit_id <= 0) ou cycle (< 1) invalide"),
     )
-)
 
-valid_df = classified_df.filter(
-    ~invalid_condition
-)
+    numeric_checks = [
+        when(
+            col(c).isNull()
+            | isnan(col(c))
+            | (col(c) == float("inf"))
+            | (col(c) == float("-inf")),
+            lit("Valeur numerique nulle, NaN ou infinie"),
+        )
+        for c in BRONZE_NUMERIC_COLUMNS
+    ]
 
-invalid_df = classified_df.filter(
-    invalid_condition
-)
+    bounds_checks = [
+        when(
+            (col(sensor) < low) | (col(sensor) > high),
+            lit("Valeur capteur hors bornes physiques"),
+        )
+        for sensor, (low, high) in SENSOR_BOUNDS.items()
+    ]
 
-# ============================================================
-# 7. CONSTRUCTION DE SILVER
-# ============================================================
+    classified_df = typed_df.withColumn(
+        "rejection_reason",
+        coalesce(missing_check, invalid_id_check, *numeric_checks, *bounds_checks),
+    )
 
-silver_df = valid_df.drop("rejection_reason")
+    # Route ALL invalid records to Quarantine before deduplicating valid records
+    invalid_df = classified_df.filter(col("rejection_reason").isNotNull())
+    valid_df = classified_df.filter(col("rejection_reason").isNull())
 
-# Retrait des capteurs constants de FD001
-silver_df = silver_df.drop(*CONSTANT_SENSORS)
+    valid_before_dedup = valid_df.count()
 
-print(f"Lignes valides Silver : {silver_df.count()}")
-print(f"Lignes invalides : {invalid_df.count()}")
+    # Deterministic deduplication on (unit_id, time_cycles), keeping latest offset/ingestion
+    order_cols = []
+    if "ingestion_timestamp" in valid_df.columns:
+        order_cols.append(col("ingestion_timestamp").desc())
+    if "kafka_offset" in valid_df.columns:
+        order_cols.append(col("kafka_offset").desc())
+    if not order_cols:
+        order_cols.append(col("unit_id").asc())
 
-# ============================================================
-# 8. ECRITURE DE SILVER
-# ============================================================
+    dedup_window = Window.partitionBy("unit_id", "time_cycles").orderBy(*order_cols)
+    dedup_valid_df = (
+        valid_df
+        .withColumn("_rn", row_number().over(dedup_window))
+        .filter(col("_rn") == 1)
+        .drop("_rn")
+    )
 
-print("\n=== Écriture de Silver ===")
+    # Project exact 22-column Silver schema (drops the 6 constant sensors)
+    silver_df = (
+        dedup_valid_df
+        .withColumn("event_timestamp", col("event_timestamp_parsed").cast("timestamp"))
+        .withColumn("source_name", col("source_name").cast("string"))
+        .select(*SILVER_COLUMNS)
+    )
 
-(
-    silver_df.write
-    .format("delta")
-    .mode("overwrite")
-    .option("overwriteSchema", "true")
-    .save(SILVER_PATH)
-)
+    silver_count = silver_df.count()
+    quarantine_count = invalid_df.count()
 
-print(f"Silver enregistrée : {SILVER_PATH}")
+    print(f"Lignes valides avant dedup : {valid_before_dedup}")
+    print(f"Lignes valides Silver      : {silver_count}")
+    print(f"Lignes invalides Quarant.  : {quarantine_count}")
 
-# ============================================================
-# 9. ECRITURE DE QUARANTINE
-# ============================================================
+    (
+        silver_df.write
+        .format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .save(SILVER_PATH)
+    )
+    print(f"Silver enregistree : {SILVER_PATH}")
 
-print("\n=== Écriture de Quarantine ===")
+    # Always write Quarantine table (even when 0 rows) so downstream monitoring/catalog has schema
+    quarantine_df = (
+        invalid_df
+        .drop("event_timestamp_parsed")
+        .withColumn("check_timestamp", current_timestamp())
+    )
+    (
+        quarantine_df.write
+        .format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .save(QUARANTINE_PATH)
+    )
+    print(f"Quarantine enregistree ({quarantine_count} lignes) : {QUARANTINE_PATH}")
 
-quarantine_df = invalid_df.withColumn(
-    "check_timestamp",
-    __import__(
-        "pyspark.sql.functions",
-        fromlist=["current_timestamp"]
-    ).current_timestamp()
-)
+    print("\n========== BILAN SILVER ==========")
+    print(f"Source ({source})          : {total_count}")
+    print(f"Valides avant dedup        : {valid_before_dedup}")
+    print(f"Silver (uniques)           : {silver_count}")
+    print(f"Quarantine                 : {quarantine_count}")
 
-(
-    quarantine_df.write
-    .format("delta")
-    .mode("append")
-    .save(QUARANTINE_PATH)
-)
+    spark.stop()
 
-print(f"Quarantine enregistrée : {QUARANTINE_PATH}")
 
-# ============================================================
-# 10. BILAN FINAL
-# ============================================================
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Transformation Bronze/Replay -> Silver & Quarantine"
+    )
+    parser.add_argument(
+        "--source",
+        choices=["bronze", "replay"],
+        default="bronze",
+        help="Table source a transformer (bronze par defaut, ou replay pour rejeu Kappa)",
+    )
+    args = parser.parse_args()
+    transform_silver(source=args.source)
 
-print("\n========== BILAN SILVER ==========")
 
-print(f"Bronze initiale : {bronze_df.count()}")
-print(f"Après dédoublonnage : {deduplicated_df.count()}")
-print(f"Silver : {silver_df.count()}")
-print(f"Quarantine : {invalid_df.count()}")
-
-print("\n=== Aperçu Silver ===")
-silver_df.select(
-    "unit_id",
-    "time_cycles",
-    "s_2",
-    "s_3",
-    "s_4"
-).show(10, truncate=False)
-
-print("\nTransformation Bronze -> Silver terminée.")
-
-spark.stop()
+if __name__ == "__main__":
+    main()

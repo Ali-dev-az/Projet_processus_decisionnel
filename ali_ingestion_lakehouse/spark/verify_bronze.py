@@ -1,31 +1,40 @@
+"""Verify Bronze Delta table contents and schema."""
 
-from pyspark.sql import SparkSession # type: ignore
+import sys
+from pathlib import Path
 
-spark = (
-    SparkSession.builder
-    .appName("Verify-Bronze")
-    .getOrCreate()
-)
+PARENT_DIR = Path(__file__).resolve().parent.parent
+if str(PARENT_DIR) not in sys.path:
+    sys.path.insert(0, str(PARENT_DIR))
 
-spark.sparkContext.setLogLevel("WARN")
+from schema_config import BRONZE_PATH  # noqa: E402
+from spark_utils import create_spark_session  # noqa: E402
 
-path = "s3a://lakehouse/bronze/engine_telemetry"
 
-df = spark.read.format("delta").load(path)
+def main() -> None:
+    spark = create_spark_session("Verify-Bronze")
+    df = spark.read.format("delta").load(BRONZE_PATH)
 
-print("\n=== Nombre total d'événements Bronze ===")
-print(df.count())
+    print("\n=== Nombre total d'evenements Bronze ===")
+    print(df.count())
 
-print("\n=== Schéma de la table Bronze ===")
-df.printSchema()
+    print("\n=== Nombre de moteurs distincts ===")
+    print(df.select("unit_id").distinct().count())
 
-print("\n=== Échantillon des événements ===")
-df.select(
-    "unit_id",
-    "time_cycles",
-    "source_name",
-    "kafka_offset",
-    "ingestion_timestamp"
-).show(10, truncate=False)
+    print("\n=== Schema de la table Bronze ===")
+    df.printSchema()
 
-spark.stop()
+    print("\n=== Echantillon des evenements ===")
+    df.select(
+        "unit_id",
+        "time_cycles",
+        "source_name",
+        "kafka_offset",
+        "ingestion_timestamp",
+    ).show(10, truncate=False)
+
+    spark.stop()
+
+
+if __name__ == "__main__":
+    main()

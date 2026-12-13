@@ -1,29 +1,52 @@
 {
     "project": "MaintiPredictive",
-    "dataset": "Silver Engine Telemetry",
-    "rows": 10,
-    "columns": 28,
+    "layer": "bronze",
+    "source_uri": "s3a://lakehouse/bronze/engine_telemetry",
+    "checked_at": "2026-12-13T23:00:03Z",
+    "rows": 13099,
+    "valid_rows": 13096,
+    "quarantined_rows": 3,
+    "success_rate_pct": 99.98,
+    "columns": 34,
     "great_expectations_version": "1.25.0",
-    "success": true,
+    "success": false,
     "statistics": {
-        "evaluated_expectations": 64,
-        "successful_expectations": 64,
-        "unsuccessful_expectations": 0,
-        "success_percent": 100.0
+        "evaluated_expectations": 80,
+        "successful_expectations": 65,
+        "unsuccessful_expectations": 15,
+        "success_percent": 81.25
     },
+    "failed_rules": [
+        "expect_column_values_to_be_between (colonne=unit_id)",
+        "expect_column_values_to_be_between (colonne=time_cycles)",
+        "expect_column_values_to_be_between (colonne=s_2)",
+        "expect_column_values_to_be_between (colonne=s_3)",
+        "expect_column_values_to_be_between (colonne=s_4)",
+        "expect_column_values_to_be_between (colonne=s_6)",
+        "expect_column_values_to_be_between (colonne=s_8)",
+        "expect_column_values_to_be_between (colonne=s_9)",
+        "expect_column_values_to_be_between (colonne=s_11)",
+        "expect_column_values_to_be_between (colonne=s_13)",
+        "expect_column_values_to_be_between (colonne=s_14)",
+        "expect_column_values_to_be_between (colonne=s_15)",
+        "expect_column_values_to_be_between (colonne=s_20)",
+        "expect_column_values_to_be_between (colonne=s_21)",
+        "expect_column_values_to_match_regex (colonne=event_timestamp)"
+    ],
+    "data_docs_dir": "/opt/project/ali_ingestion_lakehouse/great_expectations/uncommitted/data_docs/local_site",
     "results": {
-        "success": true,
+        "success": false,
         "results": [
             {
                 "success": true,
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "unit_id"
                     },
                     "meta": {},
-                    "id": "e04c3c95-01cd-4ef0-a6f0-e6c79aee1f74",
+                    "id": "ac7e70b7-2abf-42bf-a91e-8dbb4acaa32e",
                     "severity": "critical"
                 },
                 "result": {},
@@ -39,20 +62,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "unit_id"
                     },
                     "meta": {},
-                    "id": "c0e96804-8d8c-4d07-98c5-23ba0b9716fb",
+                    "id": "1adf5a54-b91e-4094-9d2e-1c58cfb47192",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -62,29 +88,45 @@
                 }
             },
             {
-                "success": true,
+                "success": false,
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "unit_id",
                         "min_value": 1.0
                     },
                     "meta": {},
-                    "id": "d75d32e3-e1de-4565-b497-8deb0766993a",
+                    "id": "3b7ac12b-6cb3-4728-b148-375bd4a74876",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
-                    "unexpected_count": 0,
-                    "unexpected_percent": 0.0,
-                    "partial_unexpected_list": [],
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        -1
+                    ],
                     "missing_count": 0,
                     "missing_percent": 0.0,
-                    "unexpected_percent_total": 0.0,
-                    "unexpected_percent_nonmissing": 0.0,
-                    "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": -1,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        -1
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -98,11 +140,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "time_cycles"
                     },
                     "meta": {},
-                    "id": "0aa3946d-1658-44d6-a9bd-2f835a077c26",
+                    "id": "348d1cf7-ef29-4c34-be7d-0f26ed789d2f",
                     "severity": "critical"
                 },
                 "result": {},
@@ -118,20 +160,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "time_cycles"
                     },
                     "meta": {},
-                    "id": "5e69f6e0-0deb-4e99-9e94-0c0364d37342",
+                    "id": "eb00bc04-7931-429a-ac72-3ac21c5859a9",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -141,29 +186,45 @@
                 }
             },
             {
-                "success": true,
+                "success": false,
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "time_cycles",
                         "min_value": 1.0
                     },
                     "meta": {},
-                    "id": "07eba22d-0c2b-421f-bda4-865aa29a63fd",
+                    "id": "e1b5e1a7-8d56-48f8-aa5e-b08610ecca39",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
-                    "unexpected_count": 0,
-                    "unexpected_percent": 0.0,
-                    "partial_unexpected_list": [],
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        0
+                    ],
                     "missing_count": 0,
                     "missing_percent": 0.0,
-                    "unexpected_percent_total": 0.0,
-                    "unexpected_percent_nonmissing": 0.0,
-                    "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13098
+                    ],
+                    "unexpected_list": [
+                        0
+                    ],
+                    "unexpected_index_list": [
+                        13098
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13098], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -177,105 +238,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
-                        "column": "event_timestamp"
-                    },
-                    "meta": {},
-                    "id": "1b3aa8d6-61d2-44f4-a963-313244496304",
-                    "severity": "critical"
-                },
-                "result": {},
-                "meta": {},
-                "exception_info": {
-                    "raised_exception": false,
-                    "exception_traceback": null,
-                    "exception_message": null
-                }
-            },
-            {
-                "success": true,
-                "expectation_config": {
-                    "type": "expect_column_values_to_not_be_null",
-                    "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
-                        "column": "event_timestamp"
-                    },
-                    "meta": {},
-                    "id": "3bc1a62d-ae1a-4f76-8ba9-68148692e4a9",
-                    "severity": "critical"
-                },
-                "result": {
-                    "element_count": 10,
-                    "unexpected_count": 0,
-                    "unexpected_percent": 0.0,
-                    "partial_unexpected_list": [],
-                    "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
-                },
-                "meta": {},
-                "exception_info": {
-                    "raised_exception": false,
-                    "exception_traceback": null,
-                    "exception_message": null
-                }
-            },
-            {
-                "success": true,
-                "expectation_config": {
-                    "type": "expect_column_to_exist",
-                    "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
-                        "column": "source_name"
-                    },
-                    "meta": {},
-                    "id": "7392aa1e-c664-400f-8217-7d4f144d9229",
-                    "severity": "critical"
-                },
-                "result": {},
-                "meta": {},
-                "exception_info": {
-                    "raised_exception": false,
-                    "exception_traceback": null,
-                    "exception_message": null
-                }
-            },
-            {
-                "success": true,
-                "expectation_config": {
-                    "type": "expect_column_values_to_not_be_null",
-                    "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
-                        "column": "source_name"
-                    },
-                    "meta": {},
-                    "id": "c8322e87-feec-4634-a2eb-50bb24274336",
-                    "severity": "critical"
-                },
-                "result": {
-                    "element_count": 10,
-                    "unexpected_count": 0,
-                    "unexpected_percent": 0.0,
-                    "partial_unexpected_list": [],
-                    "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
-                },
-                "meta": {},
-                "exception_info": {
-                    "raised_exception": false,
-                    "exception_traceback": null,
-                    "exception_message": null
-                }
-            },
-            {
-                "success": true,
-                "expectation_config": {
-                    "type": "expect_column_to_exist",
-                    "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_1"
                     },
                     "meta": {},
-                    "id": "54c54915-be39-4ae8-a4d3-18f9d771ebe6",
+                    "id": "bf9f1b9c-1513-46b9-aa64-01151ac335ca",
                     "severity": "critical"
                 },
                 "result": {},
@@ -291,20 +258,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_1"
                     },
                     "meta": {},
-                    "id": "ac381536-68e0-47b7-be44-8c46898a36a0",
+                    "id": "d09280ad-de1f-436e-af93-15841c17faff",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -318,17 +288,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_1",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "b47c7bd9-1f51-4501-9cc7-5fd60103cdcc",
+                    "id": "bc38071a-035f-406a-8e55-c13e866c6908",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -337,7 +307,10 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -351,11 +324,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_2"
                     },
                     "meta": {},
-                    "id": "29ce155a-a881-4fef-bfb6-10e67bcd6b22",
+                    "id": "16607a6b-93b2-4057-b238-19aa4292916d",
                     "severity": "critical"
                 },
                 "result": {},
@@ -371,20 +344,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_2"
                     },
                     "meta": {},
-                    "id": "2c2fac21-d017-4247-bf35-0d951524a3c6",
+                    "id": "875b3e94-db00-411e-887e-b662e768a349",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -398,17 +374,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_2",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "e99c43a3-dac3-49d7-9791-e58bae6cd28a",
+                    "id": "0ebed53b-2464-4c53-8ab5-7af7a2b67e68",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -417,7 +393,10 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -431,11 +410,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_3"
                     },
                     "meta": {},
-                    "id": "f45c206d-e6b7-4dc2-a30f-e5e8e2e5b797",
+                    "id": "e2c5e634-fe57-4ca9-94ba-91010f22c3ac",
                     "severity": "critical"
                 },
                 "result": {},
@@ -451,20 +430,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_3"
                     },
                     "meta": {},
-                    "id": "87bcaaae-8014-4a9e-94d3-9441afc003d9",
+                    "id": "917ab44e-d549-4314-a614-007b9ff778e8",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -478,17 +460,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "op_setting_3",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "3091d215-215a-4c28-953d-60145cd63ac7",
+                    "id": "8d3aad4a-9d6e-4c1c-95ab-2ec6f307d55d",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -497,7 +479,10 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -511,11 +496,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_2"
                     },
                     "meta": {},
-                    "id": "34a98e3d-4a43-407e-ae11-4552d212dfb1",
+                    "id": "b3f13d27-50b8-4a69-acfd-3886de4e88da",
                     "severity": "critical"
                 },
                 "result": {},
@@ -531,20 +516,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_2"
                     },
                     "meta": {},
-                    "id": "cc59362c-b32b-494a-bd17-6e61f3458131",
+                    "id": "e3f4b17b-676e-46e1-a582-3b5d6bcafc77",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -558,17 +546,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_2",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "9f8f71ba-dc4b-4156-a613-f1ffd4d702c0",
+                    "id": "7dbac5b3-b206-42a6-8992-38317827a5e0",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -577,7 +565,63 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_2",
+                        "min_value": 500.0,
+                        "max_value": 750.0
+                    },
+                    "meta": {},
+                    "id": "44fcd853-75cf-41c1-ad92-ed50e4c3e048",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 2,
+                    "unexpected_percent": 0.015268341094740057,
+                    "partial_unexpected_list": [
+                        9999.0,
+                        9999.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.015268341094740057,
+                    "unexpected_percent_nonmissing": 0.015268341094740057,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 9999.0,
+                            "count": 2
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096,
+                        13097
+                    ],
+                    "unexpected_list": [
+                        9999.0,
+                        9999.0
+                    ],
+                    "unexpected_index_list": [
+                        13096,
+                        13097
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096, 13097], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -591,11 +635,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_3"
                     },
                     "meta": {},
-                    "id": "9bb82412-a21c-4d34-88e7-47565e6ac9e7",
+                    "id": "504f0828-2061-464d-a254-9470679098b7",
                     "severity": "critical"
                 },
                 "result": {},
@@ -611,20 +655,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_3"
                     },
                     "meta": {},
-                    "id": "027197da-763c-4f8d-9e96-1d8bd1da4f4a",
+                    "id": "190431e8-bbb6-4b39-a4a5-d0a66d147baf",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -638,17 +685,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_3",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "a2357e94-f8e4-4590-a64d-d682bd9be23d",
+                    "id": "83df417c-f8e6-4604-8365-cb923110b29c",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -657,7 +704,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_3",
+                        "min_value": 1300.0,
+                        "max_value": 1800.0
+                    },
+                    "meta": {},
+                    "id": "bb8a6106-b3be-46fe-8f8e-581301e0cfa6",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -671,11 +770,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_4"
                     },
                     "meta": {},
-                    "id": "0ce5e9b8-da30-4921-8be2-57cf9370e6f5",
+                    "id": "5ba6a4b5-c1ad-4b36-97c6-a896c56c488b",
                     "severity": "critical"
                 },
                 "result": {},
@@ -691,20 +790,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_4"
                     },
                     "meta": {},
-                    "id": "64c9b384-4317-457d-8b60-457fa7eb2527",
+                    "id": "0c5e259a-31d9-49d5-8529-780b18044f13",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -718,17 +820,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_4",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "7dc20806-70ad-4a96-89b1-9bced682de87",
+                    "id": "191a9c37-979c-4bf1-8299-033e4ecbca34",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -737,7 +839,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_4",
+                        "min_value": 1100.0,
+                        "max_value": 1700.0
+                    },
+                    "meta": {},
+                    "id": "0f2a4d59-0ef2-49e1-9ac5-bbfe80827d6f",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -751,11 +905,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_6"
                     },
                     "meta": {},
-                    "id": "725830ee-33f0-4624-a6c4-a5dad063414f",
+                    "id": "9b779004-0481-48c3-8aa5-4035ba1149a9",
                     "severity": "critical"
                 },
                 "result": {},
@@ -771,20 +925,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_6"
                     },
                     "meta": {},
-                    "id": "6507dfc4-6fe4-4013-a0cd-0d011a243329",
+                    "id": "71cec4c0-31dc-4a47-9afd-f5593312852e",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -798,17 +955,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_6",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "5f0bad53-342c-4722-9b9f-444e49209695",
+                    "id": "ae08fea3-e782-45d9-9c0d-d2aab95e78a2",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -817,7 +974,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_6",
+                        "min_value": 0.0,
+                        "max_value": 100.0
+                    },
+                    "meta": {},
+                    "id": "81252048-a64e-4aa7-8505-4ea7e2edb681",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -831,11 +1040,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_7"
                     },
                     "meta": {},
-                    "id": "9a61c54c-892f-4567-81e9-9b78ecb37a54",
+                    "id": "89745975-a867-4a54-82f1-07c1ff249cad",
                     "severity": "critical"
                 },
                 "result": {},
@@ -851,20 +1060,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_7"
                     },
                     "meta": {},
-                    "id": "a064ff7c-636b-447c-9cc7-c1f5cb51f391",
+                    "id": "31be5b46-8b7b-4977-bf6f-0b00d68547a7",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -878,17 +1090,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_7",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "e30184b4-373e-455d-a7a6-16033b0e9351",
+                    "id": "3e266ded-0ce8-4cf2-9b8a-269ea3294744",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -897,7 +1109,46 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_7",
+                        "min_value": 100.0,
+                        "max_value": 900.0
+                    },
+                    "meta": {},
+                    "id": "24bdeba3-fc11-4916-bfc4-eb551a400313",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 0,
+                    "unexpected_percent": 0.0,
+                    "partial_unexpected_list": [],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.0,
+                    "unexpected_percent_nonmissing": 0.0,
+                    "partial_unexpected_counts": [],
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -911,11 +1162,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_8"
                     },
                     "meta": {},
-                    "id": "f77d0433-17f0-43b8-b865-5c90cb89f1bc",
+                    "id": "69cb2563-2072-44e4-8b75-460180e01b6a",
                     "severity": "critical"
                 },
                 "result": {},
@@ -931,20 +1182,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_8"
                     },
                     "meta": {},
-                    "id": "d106f597-8aeb-4f52-9ca1-9e50af6362b4",
+                    "id": "495be461-4a3a-4001-954d-2c04fdab31bd",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -958,17 +1212,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_8",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "fe4a5f63-8b18-498b-ba7e-832545243035",
+                    "id": "3a9e9351-7eb8-48dd-b3ba-dd2dc6ca54c9",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -977,7 +1231,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_8",
+                        "min_value": 2000.0,
+                        "max_value": 2700.0
+                    },
+                    "meta": {},
+                    "id": "b692504c-2cf3-4234-ba9e-139c6cc21f7c",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -991,11 +1297,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_9"
                     },
                     "meta": {},
-                    "id": "df10077f-8a4a-4013-808f-717e418695a7",
+                    "id": "16332238-e82a-4ad6-b493-ee8c5ebefcc8",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1011,20 +1317,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_9"
                     },
                     "meta": {},
-                    "id": "8024cbfb-6451-4759-818a-ef06ee2de5aa",
+                    "id": "70bc668e-7e3a-490e-b8e6-4f7fe9b87b2e",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1038,17 +1347,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_9",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "5e39b257-2151-441c-a9f7-da229408c2fc",
+                    "id": "23b8ea38-8ee0-4823-a391-cd4c790ae708",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1057,7 +1366,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_9",
+                        "min_value": 7000.0,
+                        "max_value": 11000.0
+                    },
+                    "meta": {},
+                    "id": "57d11e98-dcac-4af7-82a5-8cc8732cd6f6",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1071,11 +1432,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_11"
                     },
                     "meta": {},
-                    "id": "59f41960-5a19-46c0-a23d-e6bf059fbe0c",
+                    "id": "3cc1a310-2cd7-4921-972e-15fe974db726",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1091,20 +1452,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_11"
                     },
                     "meta": {},
-                    "id": "4eaa3a3d-c321-4967-80f6-a50d5ce00f47",
+                    "id": "bc54ed86-f5a1-4ea7-9d01-98a860457032",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1118,17 +1482,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_11",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "25e90c4b-f8d8-421a-b429-54212f56274e",
+                    "id": "9045b823-e0eb-48f5-8bd1-99d3c2129c92",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1137,7 +1501,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_11",
+                        "min_value": 30.0,
+                        "max_value": 70.0
+                    },
+                    "meta": {},
+                    "id": "fe306f99-8842-442b-ad2b-57f2ea99f2c1",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1151,11 +1567,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_12"
                     },
                     "meta": {},
-                    "id": "de79a43a-d3ca-4731-b30c-ea70c4a2fd15",
+                    "id": "bfe9a996-2e3a-47f5-ba33-ed7090060f06",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1171,20 +1587,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_12"
                     },
                     "meta": {},
-                    "id": "8b61e651-9859-425a-a80d-9a6be72a9bcf",
+                    "id": "a8761fc1-cb3a-4d21-a513-54fe03d2bd38",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1198,17 +1617,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_12",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "258dd4f2-ba4d-4f65-8cae-055ec14ea354",
+                    "id": "cb4eef0d-a135-42c1-aa4b-e30d32daf1be",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1217,7 +1636,46 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_12",
+                        "min_value": 100.0,
+                        "max_value": 900.0
+                    },
+                    "meta": {},
+                    "id": "48de0478-cb03-41d1-a172-afa96ccbac7e",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 0,
+                    "unexpected_percent": 0.0,
+                    "partial_unexpected_list": [],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.0,
+                    "unexpected_percent_nonmissing": 0.0,
+                    "partial_unexpected_counts": [],
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1231,11 +1689,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_13"
                     },
                     "meta": {},
-                    "id": "e12307b5-2e64-4d49-abb1-6d7d7b5f5809",
+                    "id": "159df590-716e-427d-b526-63de25610f15",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1251,20 +1709,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_13"
                     },
                     "meta": {},
-                    "id": "b3a0cb43-2448-4cea-babe-c88774fd1109",
+                    "id": "844fb8f5-ce65-4e34-a741-5b70643563da",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1278,17 +1739,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_13",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "95a93c83-6db0-432b-be76-8b2d06ba3fcc",
+                    "id": "742fa094-cffe-4fef-a27e-b12bde88a68d",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1297,7 +1758,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_13",
+                        "min_value": 2000.0,
+                        "max_value": 2700.0
+                    },
+                    "meta": {},
+                    "id": "7e72d8c0-36f6-487b-a7de-2632b3f6d2dc",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1311,11 +1824,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_14"
                     },
                     "meta": {},
-                    "id": "5c21413a-9b38-4903-97d5-daca4eaa4e2a",
+                    "id": "310ba56c-1f01-41d0-a6a8-611ac55aacd2",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1331,20 +1844,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_14"
                     },
                     "meta": {},
-                    "id": "b3cc5f74-bb7b-4a27-b5e7-8bee633911d5",
+                    "id": "d42e9919-ac1e-4459-8c8a-bdeb170c737e",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1358,17 +1874,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_14",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "ea80f0e6-1565-4e95-ada0-23e1e3ef80bb",
+                    "id": "71bede78-4370-4b49-9a82-88ff31f40a71",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1377,7 +1893,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_14",
+                        "min_value": 7500.0,
+                        "max_value": 9500.0
+                    },
+                    "meta": {},
+                    "id": "e203f52e-0c03-4ebe-bd78-a0466c40bc47",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1391,11 +1959,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_15"
                     },
                     "meta": {},
-                    "id": "414711fd-facf-4c93-8d54-bed6c58d1c91",
+                    "id": "e7684b8d-a6ba-4139-a7b7-9d8767d89a22",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1411,20 +1979,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_15"
                     },
                     "meta": {},
-                    "id": "fabc307f-3f1f-4bf5-b4f1-93dca971843d",
+                    "id": "1adcf507-9155-415d-9fe6-8df1cc41019e",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1438,17 +2009,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_15",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "afbdb913-12ec-4289-b523-f41339e2b281",
+                    "id": "55a5cb3e-7581-405f-b737-c8d26bb12972",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1457,7 +2028,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_15",
+                        "min_value": 1.0,
+                        "max_value": 20.0
+                    },
+                    "meta": {},
+                    "id": "7c004735-b8c0-4da7-b437-a0e7570eb330",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1471,11 +2094,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_17"
                     },
                     "meta": {},
-                    "id": "4f8b2366-dd61-4c81-8448-105776477995",
+                    "id": "d1af721a-42c6-486b-a01f-3c827f99d838",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1491,20 +2114,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_17"
                     },
                     "meta": {},
-                    "id": "0af017d7-2f56-470e-b93b-8b68cbfa8b2e",
+                    "id": "581be980-cd85-46a0-aff2-a6f157034ebe",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1518,17 +2144,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_17",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "5be3e004-cbc4-4e33-a10c-3bcc83f25475",
+                    "id": "efec695e-ed12-4695-a882-e83e77add47d",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1537,7 +2163,46 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_17",
+                        "min_value": 250.0,
+                        "max_value": 500.0
+                    },
+                    "meta": {},
+                    "id": "91328014-5924-4367-a2a2-625582186d73",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 0,
+                    "unexpected_percent": 0.0,
+                    "partial_unexpected_list": [],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.0,
+                    "unexpected_percent_nonmissing": 0.0,
+                    "partial_unexpected_counts": [],
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1551,11 +2216,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_20"
                     },
                     "meta": {},
-                    "id": "2fa586e2-f44f-4c55-af5e-9afcbc3030c6",
+                    "id": "afb5b513-f775-4382-88e4-34d8d75c0dbe",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1571,20 +2236,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_20"
                     },
                     "meta": {},
-                    "id": "e1d5c5f7-e997-428e-8e45-796e74d7b89d",
+                    "id": "6e9efbed-fb9d-4dea-868a-edd8426e8913",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1598,17 +2266,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_20",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "e7fc5da2-0f2e-4761-a167-de818ac0a097",
+                    "id": "10f03282-4c2d-49bf-b445-45be5904822a",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1617,7 +2285,59 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_20",
+                        "min_value": 10.0,
+                        "max_value": 80.0
+                    },
+                    "meta": {},
+                    "id": "1c9f378c-07a3-4ec1-8ead-c6fdccaeb0e6",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1631,11 +2351,11 @@
                 "expectation_config": {
                     "type": "expect_column_to_exist",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_21"
                     },
                     "meta": {},
-                    "id": "0472b1f9-4e05-4299-be53-028d03ec4e11",
+                    "id": "56430279-e8df-4496-9a53-b14af74817e8",
                     "severity": "critical"
                 },
                 "result": {},
@@ -1651,20 +2371,23 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_not_be_null",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_21"
                     },
                     "meta": {},
-                    "id": "666c04df-8241-4cdf-9123-9586ca9fadc8",
+                    "id": "a900dd62-2f2f-49cd-a43f-453ee033d088",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1678,17 +2401,17 @@
                 "expectation_config": {
                     "type": "expect_column_values_to_be_between",
                     "kwargs": {
-                        "batch_id": "silver_datasource-silver_asset",
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
                         "column": "s_21",
                         "min_value": -1e+308,
                         "max_value": 1e+308
                     },
                     "meta": {},
-                    "id": "387736b0-1394-418e-a433-d93facc99381",
+                    "id": "ddd71725-7d6c-435c-86e5-b53ec1d38f1e",
                     "severity": "critical"
                 },
                 "result": {
-                    "element_count": 10,
+                    "element_count": 13099,
                     "unexpected_count": 0,
                     "unexpected_percent": 0.0,
                     "partial_unexpected_list": [],
@@ -1697,7 +2420,207 @@
                     "unexpected_percent_total": 0.0,
                     "unexpected_percent_nonmissing": 0.0,
                     "partial_unexpected_counts": [],
-                    "partial_unexpected_index_list": []
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_be_between",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "s_21",
+                        "min_value": 5.0,
+                        "max_value": 60.0
+                    },
+                    "meta": {},
+                    "id": "27097c78-2ae9-4be5-9376-2ac1bb0a7766",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        500.0
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": 500.0,
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_list": [
+                        500.0
+                    ],
+                    "unexpected_index_list": [
+                        13096
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13096], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_to_exist",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "event_timestamp"
+                    },
+                    "meta": {},
+                    "id": "5b996911-99a4-42aa-a6d0-3bac47a232d5",
+                    "severity": "critical"
+                },
+                "result": {},
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_values_to_not_be_null",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "event_timestamp"
+                    },
+                    "meta": {},
+                    "id": "0fef0293-5bd2-4481-9b1e-f831deee7094",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 0,
+                    "unexpected_percent": 0.0,
+                    "partial_unexpected_list": [],
+                    "partial_unexpected_counts": [],
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": false,
+                "expectation_config": {
+                    "type": "expect_column_values_to_match_regex",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "event_timestamp",
+                        "regex": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?$"
+                    },
+                    "meta": {},
+                    "id": "e7f9f2de-69ca-44bc-b13a-87d3e038257d",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 1,
+                    "unexpected_percent": 0.007634170547370029,
+                    "partial_unexpected_list": [
+                        "invalid-timestamp"
+                    ],
+                    "missing_count": 0,
+                    "missing_percent": 0.0,
+                    "unexpected_percent_total": 0.007634170547370029,
+                    "unexpected_percent_nonmissing": 0.007634170547370029,
+                    "partial_unexpected_counts": [
+                        {
+                            "value": "invalid-timestamp",
+                            "count": 1
+                        }
+                    ],
+                    "partial_unexpected_index_list": [
+                        13098
+                    ],
+                    "unexpected_list": [
+                        "invalid-timestamp"
+                    ],
+                    "unexpected_index_list": [
+                        13098
+                    ],
+                    "unexpected_index_query": "df.filter(items=[13098], axis=0)"
+                },
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_to_exist",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "source_name"
+                    },
+                    "meta": {},
+                    "id": "6f9869aa-39ec-4a88-9c68-20f360567b89",
+                    "severity": "critical"
+                },
+                "result": {},
+                "meta": {},
+                "exception_info": {
+                    "raised_exception": false,
+                    "exception_traceback": null,
+                    "exception_message": null
+                }
+            },
+            {
+                "success": true,
+                "expectation_config": {
+                    "type": "expect_column_values_to_not_be_null",
+                    "kwargs": {
+                        "batch_id": "bronze_pandas_datasource-bronze_telemetry_asset",
+                        "column": "source_name"
+                    },
+                    "meta": {},
+                    "id": "1a285f4e-febf-4a78-b033-4c26b6291ba3",
+                    "severity": "critical"
+                },
+                "result": {
+                    "element_count": 13099,
+                    "unexpected_count": 0,
+                    "unexpected_percent": 0.0,
+                    "partial_unexpected_list": [],
+                    "partial_unexpected_counts": [],
+                    "partial_unexpected_index_list": [],
+                    "unexpected_list": [],
+                    "unexpected_index_list": [],
+                    "unexpected_index_query": "df.filter(items=[], axis=0)"
                 },
                 "meta": {},
                 "exception_info": {
@@ -1707,13 +2630,13 @@
                 }
             }
         ],
-        "suite_name": "silver_quality_suite",
+        "suite_name": "bronze_quality_suite",
         "suite_parameters": {},
         "statistics": {
-            "evaluated_expectations": 64,
-            "successful_expectations": 64,
-            "unsuccessful_expectations": 0,
-            "success_percent": 100.0
+            "evaluated_expectations": 80,
+            "successful_expectations": 65,
+            "unsuccessful_expectations": 15,
+            "success_percent": 81.25
         },
         "meta": {
             "great_expectations_version": "1.25.0",
@@ -1721,24 +2644,24 @@
                 "batch_data": "PandasDataFrame"
             },
             "batch_markers": {
-                "ge_load_time": "20261208T201004.433962Z",
-                "pandas_data_fingerprint": "d320c41576ab768bbcae2672833aaf6f"
+                "ge_load_time": "20261213T230002.689964Z",
+                "pandas_data_fingerprint": "1e98f364f41720964cb0db9e68cf212a"
             },
             "active_batch_definition": {
-                "datasource_name": "silver_datasource",
+                "datasource_name": "bronze_pandas_datasource",
                 "data_connector_name": "fluent",
-                "data_asset_name": "silver_asset",
+                "data_asset_name": "bronze_telemetry_asset",
                 "batch_identifiers": {
                     "dataframe": "<DATAFRAME>"
                 }
             },
-            "validation_id": "eb6a71df-b771-4844-bb7d-ecf8456cd386",
+            "validation_id": "fba0f2c0-aa2e-4ffd-b330-235580841e7a",
             "checkpoint_id": null,
             "run_id": {
                 "run_name": null,
-                "run_time": "2026-12-08T20:10:04.603629+00:00"
+                "run_time": "2026-12-13T23:00:03.044841+00:00"
             },
-            "validation_time": "2026-12-08T20:10:04.603629+00:00",
+            "validation_time": "2026-12-13T23:00:03.044841+00:00",
             "batch_parameters": {
                 "dataframe": "<DATAFRAME>"
             }

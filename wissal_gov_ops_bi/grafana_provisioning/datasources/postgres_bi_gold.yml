@@ -1,0 +1,19 @@
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL bi_gold
+    uid: postgres-bi-gold
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: postgres
+    database: bi_gold
+    isDefault: true
+    editable: true
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD:-postgres}
+    jsonData:
+      database: bi_gold
+      sslmode: disable
+      postgresVersion: 1500
+      timescaledb: false

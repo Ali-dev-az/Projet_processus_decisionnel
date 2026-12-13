@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "6d4fe7d2-b84d-430e-9ecc-c971a2790c24",
+      "name": "silver_telemetry_asset"
+    },
+    "batch_definition": {
+      "id": "11384578-fb76-4352-8e79-c1b0a5c314fd",
+      "name": "silver_batch"
+    },
+    "datasource": {
+      "id": "a4f3827b-fff7-4a64-b74d-5ce056d18203",
+      "name": "silver_pandas_datasource"
+    }
+  },
+  "id": "8d148c0b-9380-4bc0-b8b5-1d5fb8917f5d",
+  "name": "silver_validation",
+  "suite": {
+    "id": "3fb787ff-97fa-4ded-a21a-20be41dee3f4",
+    "name": "silver_quality_suite"
+  }
+}

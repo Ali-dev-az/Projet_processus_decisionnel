@@ -1,0 +1,171 @@
+{
+  "id": null,
+  "uid": "maintipredictive-realtime",
+  "title": "Maintenance Predictive IoT - Monitoring Temps Reel",
+  "tags": ["iot", "rul", "predictive-maintenance", "great-expectations"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Moteurs Surveilles",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT engine_count AS \"Moteurs\" FROM gold_cube_fleet_health WHERE criticality_level IS NULL AND cycle_bucket IS NULL ORDER BY computed_at DESC LIMIT 1;"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Alertes Panne Imminente (RUL <= 15)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT imminent_failure_count AS \"Critiques\" FROM gold_cube_fleet_health WHERE criticality_level IS NULL AND cycle_bucket IS NULL ORDER BY computed_at DESC LIMIT 1;"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Disponibilite Flotte (%)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT fleet_availability_pct AS \"Disponibilite %\" FROM gold_cube_fleet_health WHERE criticality_level IS NULL AND cycle_bucket IS NULL ORDER BY computed_at DESC LIMIT 1;"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 70 },
+              { "color": "green", "value": 85 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Taux Conformite Great Expectations (%)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT success_rate_pct AS \"Conformite %\" FROM quality_check_metrics ORDER BY check_id DESC LIMIT 1;"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 95 },
+              { "color": "green", "value": 99 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Top Moteurs en Alerte Critique (RUL <= 15 cycles)",
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT DISTINCT ON (unit_id) unit_id AS \"Moteur\", time_cycles AS \"Cycle\", predicted_rul AS \"RUL Predite\", criticality_level AS \"Criticite\", window_size_used AS \"Fenetre\", model_version AS \"Modele\" FROM gold_engine_predictions WHERE window_size_used = (SELECT MAX(window_size_used) FROM gold_engine_predictions) AND failure_imminent = 1 ORDER BY unit_id, time_cycles DESC LIMIT 25;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Repartition de la Flotte par Criticite (Dernier Cube)",
+      "gridPos": { "h": 9, "w": 10, "x": 14, "y": 4 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT criticality_level AS \"Criticite\", engine_count AS \"Nombre Moteurs\", avg_predicted_rul AS \"RUL Moyenne\" FROM gold_cube_fleet_health WHERE criticality_level IS NOT NULL AND cycle_bucket IS NULL AND window_size_used = (SELECT MAX(window_size_used) FROM gold_cube_fleet_health) ORDER BY criticality_level;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Historique Controles Qualite Great Expectations",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT check_id AS \"ID\", layer AS \"Couche\", total_rows AS \"Total\", valid_rows AS \"Valides\", quarantined_rows AS \"Quarantaine\", success_rate_pct AS \"Taux %\", checked_at AS \"Horodatage\" FROM quality_check_metrics ORDER BY check_id DESC LIMIT 10;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Journaux Maintenance Pseudonymises (RGPD SHA-256)",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "postgres", "uid": "postgres-bi-gold" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT log_id AS \"ID\", unit_id AS \"Moteur\", LEFT(technician_hash_sha256, 16) || '...' AS \"Technicien (SHA-256)\", action_type AS \"Action\", logged_at AS \"Date\" FROM maintenance_logs_pseudonymized ORDER BY log_id DESC LIMIT 10;"
+        }
+      ]
+    }
+  ]
+}

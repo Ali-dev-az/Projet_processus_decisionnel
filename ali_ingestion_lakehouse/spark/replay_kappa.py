@@ -1,132 +1,94 @@
+"""Kappa replay job: re-reads Kafka iot.engines.telemetry from earliest into Delta Replay."""
 
-from pyspark.sql import SparkSession # type: ignore
-from pyspark.sql.functions import ( # type: ignore
-    col,
-    from_json,
-    current_timestamp
+import sys
+from pathlib import Path
+
+from pyspark.sql.functions import col, current_timestamp, from_json  # type: ignore
+
+PARENT_DIR = Path(__file__).resolve().parent.parent
+if str(PARENT_DIR) not in sys.path:
+    sys.path.insert(0, str(PARENT_DIR))
+
+from schema_config import (  # noqa: E402
+    KAFKA_BOOTSTRAP_INTERNAL,
+    KAFKA_TOPIC,
+    KAPPA_REPLAY_CHECKPOINT,
+    REPLAY_PATH,
 )
-from pyspark.sql.types import ( # type: ignore
-    StructType,
-    StructField,
-    IntegerType,
-    DoubleType,
-    StringType
-)
-
-# ==================================================
-# 1. CONFIGURATION
-# ==================================================
-
-spark = (
-    SparkSession.builder
-    .appName("MaintiPredictive-Kappa-Replay")
-    .getOrCreate()
-)
-
-spark.sparkContext.setLogLevel("WARN")
-
-KAFKA_TOPIC = "iot.engines.telemetry"
-
-REPLAY_PATH = "s3a://lakehouse/replay/engine_telemetry"
-
-CHECKPOINT_PATH = "/opt/spark/checkpoints/kappa_replay"
+from spark_utils import create_spark_session, get_kafka_telemetry_schema  # noqa: E402
 
 
-# ==================================================
-# 2. SCHEMA JSON MQTT
-# ==================================================
-
-fields = [
-    StructField("unit_id", IntegerType(), True),
-    StructField("time_cycles", IntegerType(), True),
-]
-
-fields += [
-    StructField(f"op_setting_{i}", DoubleType(), True)
-    for i in range(1, 4)
-]
-
-fields += [
-    StructField(f"s_{i}", DoubleType(), True)
-    for i in range(1, 22)
-]
-
-fields += [
-    StructField("event_timestamp", StringType(), True),
-    StructField("source_name", StringType(), True),
-]
-
-schema = StructType(fields)
+def reset_replay_target_if_fresh_checkpoint(spark) -> None:
+    """Clear previous Replay Delta data when starting from a fresh checkpoint."""
+    hadoop_conf = spark._jsc.hadoopConfiguration()
+    j_path = spark._jvm.org.apache.hadoop.fs.Path(REPLAY_PATH)
+    fs = j_path.getFileSystem(hadoop_conf)
+    if not Path(KAPPA_REPLAY_CHECKPOINT).exists() and fs.exists(j_path):
+        fs.delete(j_path, True)
+        print(f"Table Replay reinitialisee : {REPLAY_PATH}")
 
 
-# ==================================================
-# 3. RELECTURE DEPUIS KAFKA
-# ==================================================
+def main() -> None:
+    spark = create_spark_session("MaintiPredictive-Kappa-Replay")
+    schema = get_kafka_telemetry_schema()
+    reset_replay_target_if_fresh_checkpoint(spark)
 
-print("========================================")
-print("DEMARRAGE DU REPLAY KAPPA")
-print("========================================")
+    print("========================================")
+    print("DEMARRAGE DU REPLAY KAPPA (COMPLET)")
+    print("========================================")
+    print(f"Topic Kafka         : {KAFKA_TOPIC}")
+    print("Position de lecture : earliest (tous les messages retenus)")
 
-print(f"Topic Kafka : {KAFKA_TOPIC}")
-print("Position de lecture : earliest")
-
-kafka_stream = (
-    spark.readStream
-    .format("kafka")
-    .option("kafka.bootstrap.servers", "kafka:9092")
-    .option("subscribe", KAFKA_TOPIC)
-    .option("startingOffsets", "earliest")
-    .load()
-)
-
-
-# ==================================================
-# 4. DECODAGE DES EVENEMENTS
-# ==================================================
-
-replay_stream = (
-    kafka_stream
-    .select(
-        col("value").cast("string").alias("raw_value"),
-        col("key").cast("string").alias("kafka_key"),
-        col("offset").alias("kafka_offset"),
-        col("partition").alias("kafka_partition"),
-        col("timestamp").alias("kafka_timestamp")
+    kafka_stream = (
+        spark.readStream
+        .format("kafka")
+        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP_INTERNAL)
+        .option("subscribe", KAFKA_TOPIC)
+        .option("startingOffsets", "earliest")
+        .option("failOnDataLoss", "false")
+        .load()
     )
-    .withColumn("data", from_json(col("raw_value"), schema))
-    .select(
-        "data.*",
-        "raw_value",
-        "kafka_key",
-        "kafka_offset",
-        "kafka_partition",
-        "kafka_timestamp"
+
+    replay_stream = (
+        kafka_stream
+        .select(
+            col("value").cast("string").alias("raw_value"),
+            col("key").cast("string").alias("kafka_key"),
+            col("offset").cast("long").alias("kafka_offset"),
+            col("partition").cast("int").alias("kafka_partition"),
+            col("timestamp").alias("kafka_timestamp"),
+        )
+        .withColumn("data", from_json(col("raw_value"), schema))
+        .select(
+            "data.*",
+            "raw_value",
+            "kafka_key",
+            "kafka_offset",
+            "kafka_partition",
+            "kafka_timestamp",
+        )
+        .withColumn("replay_timestamp", current_timestamp())
     )
-    .withColumn("replay_timestamp", current_timestamp())
-)
+
+    query = (
+        replay_stream.writeStream
+        .format("delta")
+        .outputMode("append")
+        .option("checkpointLocation", KAPPA_REPLAY_CHECKPOINT)
+        .trigger(availableNow=True)
+        .start(REPLAY_PATH)
+    )
+
+    print(f"Destination Delta : {REPLAY_PATH}")
+    print(f"Checkpoint        : {KAPPA_REPLAY_CHECKPOINT}")
+    query.awaitTermination()
+
+    replay_count = spark.read.format("delta").load(REPLAY_PATH).count()
+    print("========================================")
+    print(f"REPLAY KAPPA TERMINE ({replay_count} evenements)")
+    print("========================================")
+    spark.stop()
 
 
-# ==================================================
-# 5. ECRITURE DELTA DU REPLAY
-# ==================================================
-
-query = (
-    replay_stream.writeStream
-    .format("delta")
-    .outputMode("append")
-    .option("checkpointLocation", CHECKPOINT_PATH)
-    .trigger(availableNow=True)
-    .start(REPLAY_PATH)
-)
-
-print(f"Destination Delta : {REPLAY_PATH}")
-print(f"Checkpoint : {CHECKPOINT_PATH}")
-print("Traitement des événements Kafka disponibles...")
-
-query.awaitTermination()
-
-print("========================================")
-print("REPLAY KAPPA TERMINE")
-print("========================================")
-
-spark.stop()
+if __name__ == "__main__":
+    main()

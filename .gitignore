@@ -20,5 +20,12 @@ mosquitto/log/
 # Fichiers système
 .DS_Store
 
-# Exports temporaires de validation Spark
+# Exports temporaires de validation Spark & Data Docs Great Expectations
 /ali_ingestion_lakehouse/spark/silver_validation_export/
+/ali_ingestion_lakehouse/great_expectations/**/uncommitted/
+
+# Logs, MLflow locaux et artefacts temporaires
+*.log
+mlruns/
+mlartifacts/
+metastore_db/

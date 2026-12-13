@@ -1,0 +1,38 @@
+{
+  "dashboard_title": "Maintenance Predictive IoT - Dashboard Metier Flotte",
+  "slug": "maintenance-predictive-flotte",
+  "database": "bi_gold",
+  "datasets": [
+    "gold_cube_fleet_health",
+    "gold_engine_predictions",
+    "quality_check_metrics",
+    "maintenance_logs_pseudonymized"
+  ],
+  "charts": [
+    {
+      "id": 1,
+      "name": "Repartition Flotte par Criticite",
+      "viz_type": "pie"
+    },
+    {
+      "id": 2,
+      "name": "RUL Moyenne par Segment de Cycles et Criticite",
+      "viz_type": "dist_bar"
+    },
+    {
+      "id": 3,
+      "name": "Cube Analytique Flotte (Gold)",
+      "viz_type": "table"
+    },
+    {
+      "id": 4,
+      "name": "Top Moteurs Critiques (RUL <= 15)",
+      "viz_type": "table"
+    },
+    {
+      "id": 5,
+      "name": "Conformite Qualite Great Expectations",
+      "viz_type": "table"
+    }
+  ]
+}

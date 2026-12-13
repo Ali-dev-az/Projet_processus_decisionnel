@@ -1,510 +1,197 @@
 # Maintenance Prédictive de Moteurs Aéronautiques (IoT)
 
-## Partie Data Engineering — Ali Azzouzi
+Plateforme décisionnelle Big Data de maintenance prédictive IoT pour l'estimation temps réel de la durée de vie restante (**RUL — Remaining Useful Life**) de turboréacteurs NASA C-MAPSS sur une **architecture Kappa** et un **Lakehouse Delta Lake** (MinIO/SILO).
 
-**Projet académique :** Maintenance prédictive de moteurs aéronautiques  
-**Architecture :** IoT · MQTT · Apache Kafka · Apache Spark · Delta Lake · Kappa Architecture
-**Statut :** Pipeline Data Engineering opérationnel et testé
+L'architecture détaillée et les schémas Mermaid des flux sont disponibles dans [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
-## 1. Présentation
+## 1. État actuel du projet (ce dont nous disposons)
 
-Cette partie du projet consiste à mettre en place une architecture d'ingestion, de stockage et de traitement de données IoT pour un système de maintenance prédictive de moteurs aéronautiques.
+### Infrastructure déployée (Docker Compose)
+Tous les services s'exécutent sur le réseau Docker commun `lakehouse_net` défini dans [docker-compose.yml](docker-compose.yml) (variables modèles dans [.env.example](.env.example)) :
 
-Les données proviennent du dataset **NASA C-MAPSS**, notamment de la sous-partie FD001.
+| Service | Conteneur / Hostname | Port hôte | Port interne | Statut |
+|---|---|---|---|---|
+| Broker MQTT | `mosquitto` | `1883` | `1883` | Actif (Ali) |
+| Apache Kafka (KRaft) | `kafka` | `29092` | `9092` | Actif (Ali) |
+| Kafka Connect | `kafka-connect` | `8083` | `8083` | Actif — Stream Reactor MQTT `11.0.0` (Ali) |
+| Initialisation Connect | `kafka-connect-init` | — | — | Enregistrement auto du connecteur `mqtt-engine-source` |
+| Stockage objet S3 | `minio` (SILO) | `9000` / `9001` | `9000` / `9001` | Actif (Ali) |
+| Initialisation MinIO | `minio-init` | — | — | Création du bucket `lakehouse` + upload `raw/cmapss/` |
+| Spark Master | `spark-master` | `7077` / `8080` | `7077` / `8080` | Actif — Spark 4.1.2, Delta 4.1.0, Kafka, S3A, JDBC, MLflow |
+| Spark Worker | `spark-worker` | `8082` | `8081` | Actif — 2 cœurs, 2 Go RAM (port `8081` réservé à Airflow) |
+| PostgreSQL | `postgres` | `5432` | `5432` | Actif — bases `bi_gold`, `mlflow`, `airflow` ([sql/init_databases.sql](sql/init_databases.sql)) |
+| MLflow Server | `mlflow` | `5000` | `5000` | Actif — Tracking + Registry `Production` ([mlflow/Dockerfile](mlflow/Dockerfile)) |
+| Apache Airflow | `airflow-webserver` / `scheduler` | `8081` | `8080` | Actif — Orchestration DAGs (`admin` / `admin`) |
+| Apache Superset | `superset` | `8088` | `8088` | Actif — Dashboard métier Flotte (`admin` / `admin`) |
+| Grafana | `grafana` | `3000` | `3000` | Actif — Monitoring temps réel & alertes (`admin` / `admin`) |
 
-L'objectif est de simuler la transmission des données de télémétrie des moteurs, de les acheminer vers Apache Kafka, puis de les traiter avec Apache Spark dans une architecture Lakehouse reposant sur Delta Lake et un stockage objet compatible S3.
+### Données disponibles (`data/`)
+- **Jeu brut NASA C-MAPSS** (`data/raw/` et `s3://lakehouse/raw/cmapss/`) :
+  - `train_FD001.txt` à `train_FD004.txt` (160 359 cycles run-to-failure d'entraînement)
+  - `test_FD001.txt` à `test_FD004.txt` (séries d'évaluation / télémétrie en vol ; `test_FD001.txt` = 13 096 cycles sur 100 moteurs)
+  - `RUL_FD001.txt` à `RUL_FD004.txt` (valeurs réelles de RUL en fin de série test)
+- **Échantillon Silver** (`data/samples/sample_silver.parquet`) : 100 lignes respectant le contrat Silver (22 colonnes typées).
+- **Checkpoints Spark** (`data/spark-checkpoints/`) : checkpoints Structured Streaming Bronze et Replay Kappa.
 
-Le pipeline comprend également :
-- Une couche Bronze pour conserver les données brutes.
-- Une couche Silver pour nettoyer et transformer les données.
-- Une zone Quarantine pour isoler les données invalides.
-- Des contrôles de qualité avec Great Expectations.
-- Un mécanisme de rejeu des événements Kafka selon le principe de l'architecture Kappa.
+### Pipeline Data Engineering — Ali Azzouzi (`ali_ingestion_lakehouse/`)
+- **Simulation IoT MQTT** : [ali_ingestion_lakehouse/simulator_mqtt.py](ali_ingestion_lakehouse/simulator_mqtt.py) publie les cycles C-MAPSS (`data/raw/test_FD001.txt` par défaut) au format JSON ISO-8601 (`source_name = "mqtt_simulator_fd001"`) sur `sensors/engines/telemetry`, avec option `--inject-invalid` pour tester la quarantaine.
+- **Connecteur MQTT → Kafka** : [ali_ingestion_lakehouse/kafka_connect_mqtt.json](ali_ingestion_lakehouse/kafka_connect_mqtt.json) achemine les messages vers `iot.engines.telemetry` avec clé `unit_id`.
+- **Configuration & utilitaires partagés** :
+  - [ali_ingestion_lakehouse/schema_config.py](ali_ingestion_lakehouse/schema_config.py) : schémas, chemins S3A, bornes physiques des 15 capteurs actifs et résolution d'endpoints.
+  - [ali_ingestion_lakehouse/spark_utils.py](ali_ingestion_lakehouse/spark_utils.py) : fabrique `SparkSession` configurée pour Delta Lake + MinIO S3A et schéma Kafka.
+- **Couche Bronze (Streaming)** : [ali_ingestion_lakehouse/bronze_streaming.py](ali_ingestion_lakehouse/bronze_streaming.py) (et [ali_ingestion_lakehouse/spark/bronze_streaming.py](ali_ingestion_lakehouse/spark/bronze_streaming.py)) consomme `iot.engines.telemetry` et persiste les 28 champs JSON + métadonnées Kafka + `ingestion_timestamp` dans `s3a://lakehouse/bronze/engine_telemetry`.
+- **Porte Qualité Great Expectations** : [ali_ingestion_lakehouse/run_ge_validation.py](ali_ingestion_lakehouse/run_ge_validation.py) valide directement les tables Delta sur MinIO via `ali_ingestion_lakehouse/great_expectations/`, génère [ali_ingestion_lakehouse/great_expectations_report.json](ali_ingestion_lakehouse/great_expectations_report.json) et les Data Docs HTML, et enregistre les métriques dans `quality_check_metrics` (PostgreSQL).
+- **Couche Silver & Quarantaine** : [ali_ingestion_lakehouse/silver_transform.py](ali_ingestion_lakehouse/silver_transform.py) applique le typage tolérant (`try_cast`), route les anomalies vers `s3a://lakehouse/quarantine/engine_telemetry` (`rejection_reason`, `check_timestamp`), déduplique sur `(unit_id, time_cycles)` et supprime les 6 capteurs constants (`s_1, s_5, s_10, s_16, s_18, s_19`) pour produire les 22 colonnes de `s3a://lakehouse/silver/engine_telemetry_clean`.
+- **Rejeu Architecture Kappa** : [ali_ingestion_lakehouse/replay_kappa.sh](ali_ingestion_lakehouse/replay_kappa.sh) et [ali_ingestion_lakehouse/spark/replay_kappa.py](ali_ingestion_lakehouse/spark/replay_kappa.py) rejouent Kafka depuis `earliest`, régénèrent `s3a://lakehouse/replay/engine_telemetry`, Silver, Quarantaine, valident Silver en mode strict et relancent la couche Gold avec `--window-size`.
 
-## 2. Architecture réalisée
+### Pipeline IA, Analytics & MLOps — Adam Tafrhy (`adam_ml_analytics/`)
+- **Feature Engineering partagé** : [adam_ml_analytics/feature_engineering.py](adam_ml_analytics/feature_engineering.py) calcule les moyennes et écarts-types glissants (`s_X_roll_mean`, `s_X_roll_std`, `window_size_used` = 5 ou 10) sur les 15 capteurs actifs et charge les jeux C-MAPSS `FD001`–`FD004` depuis MinIO (`s3a://lakehouse/raw/cmapss/`).
+- **Entraînement Spark MLlib & MLflow** : [adam_ml_analytics/train_mllib_mlflow.py](adam_ml_analytics/train_mllib_mlflow.py) entraîne `GBTRegressor` (RUL plafonnée à 125 cycles) et `RandomForestClassifier` (`failure_imminent` si `RUL <= 15`) sur `train_FD001`–`train_FD004`, évalue sur `test_FD001`–`test_FD004` + `RUL_FD001`–`RUL_FD004` (RMSE, MAE, R², score asymétrique NASA, Recall, F1, ROC-AUC), et promeut `cmapss_rul_regressor` et `cmapss_failure_classifier` en `Production` dans MLflow (`http://mlflow:5000`).
+- **Inférence Gold & Sync JDBC** : [adam_ml_analytics/gold_inference.py](adam_ml_analytics/gold_inference.py) génère `s3a://lakehouse/gold/engine_features` et `s3a://lakehouse/gold/engine_predictions` (`NORMAL` / `VIGILANCE` / `CRITIQUE`) puis synchronise vers PostgreSQL `gold_engine_predictions`.
+- **Cube analytique Spark SQL** : [adam_ml_analytics/gold_cube_sparksql.py](adam_ml_analytics/gold_cube_sparksql.py) calcule le `CUBE(criticality_level, cycle_bucket)` vers `s3a://lakehouse/gold/cube_fleet_health` et PostgreSQL `gold_cube_fleet_health`.
+- **Jeu factice BI** : [adam_ml_analytics/mock_gold_data.sql](adam_ml_analytics/mock_gold_data.sql) (50 lignes `gold_engine_predictions` + cube associé).
 
-L'architecture Data Engineering mise en place est la suivante :
+### Gouvernance, Orchestration & Restitution BI — Wissal Arras (`wissal_gov_ops_bi/`)
+- **Orchestration Apache Airflow** : [wissal_gov_ops_bi/airflow_dags/predictive_maintenance_dag.py](wissal_gov_ops_bi/airflow_dags/predictive_maintenance_dag.py) orchestre `predictive_maintenance_pipeline` (`task_ge_quality_check >> task_silver_transform >> task_gold_features_and_inference >> task_gold_cube_sparksql >> task_pseudonymize_logs`) et `predictive_maintenance_retrain` (`task_train_mllib_mlflow`).
+- **Catalogue de métadonnées & lignage** : [wissal_gov_ops_bi/governance/metadata_catalog.json](wissal_gov_ops_bi/governance/metadata_catalog.json) recense toutes les couches (`RAW`, `STREAM`, `BRONZE`, `QUARANTINE`, `SILVER`, `GOLD`, `GOVERNANCE`), les propriétaires, le lignage, Great Expectations et MLflow.
+- **Sécurité & RBAC MinIO** : [wissal_gov_ops_bi/governance/minio_rbac_policies.sh](wissal_gov_ops_bi/governance/minio_rbac_policies.sh) applique le moindre privilège (`ali-ingestion-rw`, `adam-ml-rw`, `wissal-gov-ro`).
+- **Conformité RGPD (Privacy by Design)** : [wissal_gov_ops_bi/governance/pseudonymize_logs.py](wissal_gov_ops_bi/governance/pseudonymize_logs.py) pseudonymise par **SHA-256** les identifiants techniciens dans `bi_gold.maintenance_logs_pseudonymized` ; [wissal_gov_ops_bi/governance/registre_rgpd.md](wissal_gov_ops_bi/governance/registre_rgpd.md) documente le registre Art. 30 et les durées de rétention.
+- **Monitoring Temps Réel Grafana** : provisioning automatique dans [wissal_gov_ops_bi/grafana_provisioning/](wissal_gov_ops_bi/grafana_provisioning/) (datasource `PostgreSQL bi_gold` + dashboard `Maintenance Predictive IoT - Monitoring Temps Reel`).
+- **Dashboard Métier Superset** : [wissal_gov_ops_bi/superset_exports/bootstrap_superset.py](wissal_gov_ops_bi/superset_exports/bootstrap_superset.py) configure automatiquement la base `bi_gold`, les 4 datasets et le dashboard `Maintenance Predictive IoT - Dashboard Metier Flotte` (exporté dans `fleet_health_dashboard.json`).
 
-```text
-NASA C-MAPSS (FD001)
-        |
-        v
-Simulateur Python
-        |
-        v
-MQTT Publisher (Paho)
-        |
-        v
-Mosquitto MQTT Broker
-        |
-        v
-MQTT Source Connector
-(Kafka Connect / Stream Reactor)
-        |
-        v
-Apache Kafka
-iot.engines.telemetry
-        |
-        v
-Spark Structured Streaming
-        |
-        v
-SILO - Stockage objet S3 compatible
-        |
-        v
-Delta Lake
-        |
-        +----------------------+
-        |                      |
-        v                      v
-     BRONZE                 REPLAY
-  Données brutes        Rejeu Kafka
-        |
-        v
-  Transformation
-     Spark
-        |
-        +----------------------+
-        |                      |
-        v                      v
-      SILVER               QUARANTINE
- Données nettoyées      Données invalides
-        |
-        v
- Great Expectations
- Contrôle qualité
-```
+---
 
-### Technologies utilisées
-
-| Technologie | Rôle |
-|---|---|
-| Python 3.13 | Simulation et scripts de traitement |
-| Pandas | Lecture et préparation des données |
-| Paho MQTT | Publication des événements MQTT |
-| Mosquitto 2 | Broker MQTT |
-| Apache Kafka 4.1.2 | Messagerie distribuée |
-| Kafka Connect | Intégration MQTT vers Kafka |
-| Stream Reactor 11.0.0 | Connecteur MQTT Source |
-| Apache Spark 4.1.2 | Traitement distribué et streaming |
-| Delta Lake 4.1.0 | Stockage transactionnel des données |
-| SILO | Stockage objet compatible S3 |
-| Hadoop AWS 3.4.2 | Accès au stockage S3 depuis Spark |
-| Great Expectations 1.25.0 | Validation de la qualité des données |
-| Docker Compose | Déploiement des services |
-
-## 3. Dataset NASA C-MAPSS
-
-Le projet utilise le dataset NASA C-MAPSS, notamment la sous-partie FD001.
-
-Le fichier utilisé pour la simulation est :
+## 2. Arborescence du dépôt
 
 ```text
-data/raw/train_FD001.txt
+projet_processus_decisionnel/
+├── docker-compose.yml              # Stack complète (Ali + Adam + profil Wissal prêt)
+├── .env.example                    # Variables d'environnement modèles
+├── ARCHITECTURE.md                 # Schémas Mermaid & contrats d'interface
+├── README.md
+├── Fiche_Proposition_et_Contrat_Donnees_Maintenance_Predictive_IoT.docx
+├── .gitignore
+├── sql/
+│   └── init_databases.sql          # Initialisation PostgreSQL (mlflow, airflow, bi_gold)
+├── mlflow/
+│   └── Dockerfile                  # Serveur MLflow 2.19.0 + backend PostgreSQL
+├── spark/
+│   ├── Dockerfile                  # Spark 4.1.2 + Delta + Kafka + S3A + JDBC + MLflow + GE
+│   └── conf/spark-defaults.conf
+├── mosquitto/
+│   └── config/mosquitto.conf
+├── kafka-connect/
+│   ├── Dockerfile
+│   ├── connect-distributed.properties
+│   └── plugins/mqtt/
+├── data/
+│   ├── raw/                        # NASA C-MAPSS FD001..FD004 + RUL_FD001..FD004
+│   ├── samples/                    # sample_silver.parquet (100 lignes)
+│   └── spark-checkpoints/          # Checkpoints Bronze & Replay Kappa
+├── ali_ingestion_lakehouse/
+│   ├── simulator_mqtt.py
+│   ├── kafka_connect_mqtt.json
+│   ├── schema_config.py
+│   ├── spark_utils.py
+│   ├── bronze_streaming.py
+│   ├── silver_transform.py
+│   ├── run_ge_validation.py
+│   ├── generate_sample_silver.py
+│   ├── replay_kappa.sh
+│   ├── great_expectations/
+│   ├── great_expectations_report.json
+│   └── spark/
+│       ├── bronze_streaming.py
+│       ├── replay_kappa.py
+│       ├── verify_bronze.py
+│       ├── verify_replay.py
+│       ├── export_silver_for_ge.py
+│       ├── test_s3a.py
+│       └── test_delta.py
+├── adam_ml_analytics/
+│   ├── feature_engineering.py
+│   ├── train_mllib_mlflow.py
+│   ├── gold_inference.py
+│   ├── gold_cube_sparksql.py
+│   └── mock_gold_data.sql
+└── wissal_gov_ops_bi/
+    ├── airflow_dags/predictive_maintenance_dag.py
+    ├── governance/
+    │   ├── metadata_catalog.json
+    │   ├── minio_rbac_policies.sh
+    │   ├── pseudonymize_logs.py
+    │   └── registre_rgpd.md
+    ├── superset_exports/
+    │   ├── bootstrap_superset.py
+    │   └── fleet_health_dashboard.json
+    └── grafana_provisioning/
+        ├── datasources/postgres_bi_gold.yml
+        └── dashboards/
+            ├── dashboards.yml
+            └── json/predictive_maintenance_realtime.json
 ```
 
-Chaque ligne contient :
-- `unit_id` : identifiant du moteur.
-- `time_cycles` : cycle de fonctionnement.
-- `op_setting_1`, `op_setting_2`, `op_setting_3` : paramètres opérationnels.
-- `s_1` à `s_21` : mesures des capteurs.
+---
 
-Chaque événement JSON contient également :
-- `event_timestamp` : date et heure de génération.
-- `source_name` : origine des données.
+## 3. Lancement et exécution complète (Ali + Adam + Wissal)
 
-Le simulateur utilise actuellement la source `mqtt_simulator_fd001`.
-
-## 4. Ingestion des données avec MQTT
-
-### Simulateur Python
-
-Fichier :
-
-```text
-ali_ingestion_lakehouse/simulator_mqtt.py
-```
-
-Le simulateur :
-1. Lit les données du dataset FD001.
-2. Transforme chaque ligne en événement JSON.
-3. Se connecte au broker Mosquitto.
-4. Publie les événements sur le topic MQTT.
-
-**Topic MQTT :**
-
-```text
-sensors/engines/telemetry
-```
-
-### Exécution
-
+### 1. Démarrer l'infrastructure complète
 ```bash
-source .venv/bin/activate
-
-python ali_ingestion_lakehouse/simulator_mqtt.py --limit 5 --delay 1
+docker compose up -d --build
 ```
 
-- `--limit 5` : nombre d'événements à publier.
-- `--delay 1` : délai entre deux publications, en secondes.
+### 2. Interfaces Web prêtes pour la démonstration
+- **Apache Airflow** : http://localhost:8081 (`admin` / `admin`)
+- **Apache Superset** : http://localhost:8088 (`admin` / `admin`)
+- **Grafana** : http://localhost:3000 (`admin` / `admin`)
+- **MLflow UI & Registry** : http://localhost:5000
+- **MinIO Console** : http://localhost:9001 (`minioadmin` / `minioadmin123`)
+- **Spark Master UI** : http://localhost:8080
 
-### Broker Mosquitto
-
-Mosquitto est déployé avec Docker.
-
-Configuration :
-
-```text
-mosquitto/config/mosquitto.conf
-```
-
-Configuration utilisée :
-
-```conf
-listener 1883
-allow_anonymous true
-persistence true
-persistence_location /mosquitto/data/
-```
-
-Le broker écoute sur le port `1883`.
-
-Cette configuration est destinée à un environnement local de démonstration, et non à un déploiement en production.
-
-## 5. Apache Kafka et Kafka Connect
-
-Kafka est déployé en mode KRaft, sans ZooKeeper.
-
-**Version :** 4.1.2
-
-| Accès | Adresse |
-|---|---|
-| Depuis la machine hôte | `localhost:29092` |
-| Depuis les conteneurs Docker | `kafka:9092` |
-
-### Topic Kafka
-
-```text
-iot.engines.telemetry
-```
-
-### Connecteur MQTT Source
-
-Kafka Connect expose son API REST sur le port `8083`.
-
-Le connecteur utilisé est Stream Reactor MQTT Source Connector, version `11.0.0`.
-
-Configuration :
-
-```text
-ali_ingestion_lakehouse/kafka_connect_mqtt.json
-```
-
-Classe utilisée :
-
-```text
-io.lenses.streamreactor.connect.mqtt.source.MqttSourceConnector
-```
-
-Le connecteur :
-- Se connecte à `tcp://mosquitto:1883`.
-- S'abonne à `sensors/engines/telemetry`.
-- Transfère les messages vers `iot.engines.telemetry`.
-
-### Vérification
-
+### 2. Vérifier le connecteur MQTT Source et MLflow
 ```bash
 curl -s http://localhost:8083/connectors/mqtt-engine-source/status | python3 -m json.tool
+curl -s http://localhost:5000/health
 ```
 
-Lors des tests, le connecteur et sa tâche étaient à l'état `RUNNING`.
+### 3. Pipeline Data Engineering — Ali (tout `test_FD001.txt` = 13 096 cycles)
+```bash
+source .venv/bin/activate
+python ali_ingestion_lakehouse/simulator_mqtt.py --file data/raw/test_FD001.txt --delay 0 --inject-invalid 3
 
-## 6. Stockage objet et Delta Lake
-
-Le stockage objet SILO est déployé avec Docker et expose son API S3 sur le port `9000`.
-
-La console web est accessible localement sur :
-
-```text
-http://localhost:9001
+docker exec spark-master spark-submit /opt/project/ali_ingestion_lakehouse/bronze_streaming.py --available-now
+docker exec spark-master python /opt/project/ali_ingestion_lakehouse/run_ge_validation.py
+docker exec spark-master spark-submit /opt/project/ali_ingestion_lakehouse/silver_transform.py
+docker exec spark-master python /opt/project/ali_ingestion_lakehouse/run_ge_validation.py --layer silver --strict
 ```
 
-Le bucket utilisé est :
+### 4. Pipeline IA, MLflow & Analytics — Adam
+```bash
+# Entraînement Spark MLlib sur FD001..FD004 + promotion Production dans MLflow
+docker exec spark-master spark-submit /opt/project/adam_ml_analytics/train_mllib_mlflow.py --window-size 5
 
-```text
-lakehouse
+# Inférence Gold + Cube Spark SQL (fenêtre glissante N=5) + synchronisation PostgreSQL
+docker exec spark-master spark-submit /opt/project/adam_ml_analytics/gold_inference.py --window-size 5
+docker exec spark-master spark-submit /opt/project/adam_ml_analytics/gold_cube_sparksql.py --window-size 5
 ```
 
-Spark accède au stockage depuis le réseau Docker avec :
-
-```text
-http://minio:9000
+### 5. Scénario de démonstration Rejeu Kappa (passage à `--window-size 10`)
+```bash
+./ali_ingestion_lakehouse/replay_kappa.sh --window-size 10
 ```
-
-Les données sont enregistrées au format Delta Lake.
-
-Les chemins de stockage sont :
-
-| Zone | Chemin |
-|---|---|
-| Bronze | `s3a://lakehouse/bronze/engine_telemetry` |
-| Silver | `s3a://lakehouse/silver/engine_telemetry_clean` |
-| Quarantine | `s3a://lakehouse/quarantine/engine_telemetry` |
-| Replay | `s3a://lakehouse/replay/engine_telemetry` |
-
-Delta Lake permet notamment de gérer les données avec un journal transactionnel et de conserver l'historique des opérations sur les tables.
-
-## 7. Traitement avec Apache Spark — Couche Bronze
-
-Le script principal de streaming est :
-
-```text
-ali_ingestion_lakehouse/spark/bronze_streaming.py
-```
-
-Il utilise Spark Structured Streaming pour :
-1. Lire les événements depuis Kafka.
-2. Consommer le topic `iot.engines.telemetry`.
-3. Décoder les messages JSON.
-4. Conserver les métadonnées Kafka.
-5. Ajouter un timestamp d'ingestion.
-6. Écrire les données dans la table Delta Bronze.
-
-Les métadonnées conservées comprennent :
-- `kafka_key`
-- `kafka_offset`
-- `kafka_partition`
-- `kafka_timestamp`
-- `raw_value`
-- `ingestion_timestamp`
-
-Le checkpoint du streaming est stocké dans :
-
-```text
-/opt/spark/checkpoints/bronze
-```
-
-### Résultat du test
-
-La table Bronze contenait **15 événements** lors de la vérification.
-
-Les données ont été écrites dans SILO au format Delta Lake, puis relues avec succès par Spark.
-
-Script de vérification :
-
-```text
-ali_ingestion_lakehouse/spark/verify_bronze.py
-```
-
-## 8. Transformation — Couche Silver et Quarantine
-
-Le traitement Silver est réalisé avec PySpark.
-
-Script :
-
-```text
-ali_ingestion_lakehouse/silver_transform.py
-```
-
-Les principales opérations sont :
-
-1. Lecture de la table Bronze.
-2. Suppression des doublons selon `unit_id` et `time_cycles`.
-3. Vérification de la présence des colonnes obligatoires.
-4. Contrôle des identifiants et des cycles.
-5. Vérification des valeurs numériques nulles, NaN et infinies.
-6. Suppression des capteurs constants identifiés dans FD001.
-7. Séparation des données valides et invalides.
-
-Les données valides sont écrites dans la couche Silver.
-
-Les données invalides sont isolées dans la zone Quarantine.
-
-### Résultats obtenus
-
-| Indicateur | Résultat |
-|---|---:|
-| Événements Bronze | 15 |
-| Lignes après déduplication | 10 |
-| Lignes Silver | 10 |
-| Lignes Quarantine | 0 |
-
-Les six capteurs constants supprimés sont :
-
-```text
-s_1, s_5, s_10, s_16, s_18, s_19
-```
-
-Les autres mesures de capteurs sont conservées.
-
-## 9. Contrôle qualité avec Great Expectations
-
-Le contrôle qualité est réalisé avec Great Expectations 1.25.0.
-
-Scripts :
-
-```text
-ali_ingestion_lakehouse/run_ge_validation.py
-ali_ingestion_lakehouse/spark/export_silver_for_ge.py
-```
-
-Le processus consiste à :
-1. Lire la table Delta Silver avec Spark.
-2. Exporter les données vers un CSV de validation.
-3. Charger le CSV avec Pandas.
-4. Définir les attentes de qualité.
-5. Exécuter la validation.
-6. Générer un rapport JSON.
-
-Les contrôles portent notamment sur :
-- L'existence des colonnes obligatoires.
-- L'absence de valeurs nulles dans les colonnes contrôlées.
-- La positivité des identifiants moteur et des cycles.
-- La validité numérique des mesures.
-
-### Résultat obtenu
-
-| Indicateur | Résultat |
-|---|---:|
-| Nombre de lignes contrôlées | 10 |
-| Nombre d'attentes | 64 |
-| Attentes réussies | 64 |
-| Attentes échouées | 0 |
-| Statut | SUCCESS |
-
-Le rapport est enregistré dans :
-
-```text
-ali_ingestion_lakehouse/great_expectations_report.json
-```
-
-**Remarque :** cette validation concerne l'échantillon Silver exporté de 10 lignes. Elle ne constitue pas encore une validation exhaustive de l'ensemble du dataset NASA.
-
-## 10. Architecture Kappa — Rejeu des événements
-
-Un mécanisme de rejeu a été développé pour relire les événements Kafka depuis le début du topic et les enregistrer dans une nouvelle table Delta.
-
-Script :
-
-```text
-ali_ingestion_lakehouse/spark/replay_kappa.py
-```
-
-Le script :
-1. Relit le topic Kafka `iot.engines.telemetry`.
-2. Utilise `startingOffsets=earliest`.
-3. Récupère les événements disponibles.
-4. Conserve les métadonnées Kafka.
-5. Ajoute un timestamp de rejeu.
-6. Écrit les événements dans une table Delta dédiée.
-
-Le traitement utilise `availableNow=True` afin de traiter les événements disponibles puis de s'arrêter.
-
-Checkpoint :
-
-```text
-/opt/spark/checkpoints/kappa_replay
-```
-
-Destination :
-
-```text
-s3a://lakehouse/replay/engine_telemetry
-```
-
-### Vérification du rejeu
-
-Script :
-
-```text
-ali_ingestion_lakehouse/spark/verify_replay.py
-```
-
-Résultat obtenu :
-
-| Indicateur | Résultat |
-|---|---:|
-| Lignes Bronze | 15 |
-| Lignes Replay | 15 |
-| Événements rejoués | 15 |
-
-Les offsets et les partitions Kafka ont été conservés.
-
-Le rejeu depuis le début du topic a donc été validé sur les 15 événements de test.
-
-## 11. Arborescence de la partie Ali
-
-```text
-ali_ingestion_lakehouse/
-│
-├── simulator_mqtt.py
-├── kafka_connect_mqtt.json
-├── silver_transform.py
-├── run_ge_validation.py
-├── great_expectations_report.json
-│
-└── spark/
-    ├── bronze_streaming.py
-    ├── verify_bronze.py
-    ├── silver_transform.py
-    ├── export_silver_for_ge.py
-    ├── test_delta.py
-    ├── test_s3a.py
-    ├── replay_kappa.py
-    ├── verify_replay.py
-    │
-    └── silver_validation_export/
-        └── (export temporaire de validation)
-```
-
-Les données brutes, les exports temporaires, les checkpoints et les plugins téléchargés ne sont pas destinés à être versionnés dans Git.
-
-## 12. Bilan des tests
-
-| Étape | Résultat |
-|---|---|
-| Simulation des données NASA | Validée |
-| Publication MQTT | Validée |
-| Réception Kafka Connect | Validée |
-| Ingestion Kafka | Validée |
-| Lecture Kafka avec Spark | Validée |
-| Écriture Delta Bronze | Validée |
-| Transformation Silver | Validée |
-| Isolation Quarantine | Validée |
-| Validation Great Expectations | 64/64 réussies |
-| Rejeu Kappa | 15 événements rejoués |
-
-Les résultats correspondent aux tests effectués sur un échantillon de 15 événements générés à partir du dataset FD001.
-
-## 13. Ports utilisés
-
-| Service | Port |
-|---|---:|
-| Mosquitto MQTT | 1883 |
-| Kafka depuis la machine hôte | 29092 |
-| Kafka depuis Docker | 9092 |
-| Kafka Connect REST API | 8083 |
-| SILO API S3 | 9000 |
-| Console SILO | 9001 |
-| Spark Master UI | 8080 |
-| Spark Worker UI | 8081 |
-| Spark Master | 7077 |
-
-## 14. Limites et améliorations possibles
-
-Les prochaines améliorations pourront porter sur :
-- Le traitement de volumes plus importants issus du dataset NASA.
-- La validation Great Expectations sur l'ensemble des données Silver.
-- L'ajout de règles métier spécifiques aux capteurs.
-- La gestion des erreurs et des reprises du streaming.
-- La sécurisation des connexions MQTT, Kafka et du stockage objet.
-- La supervision des services et des traitements.
-- L'intégration avec les parties Machine Learning et BI du projet.
 
 ---
 
-**Auteur de la partie Data Engineering :** Ali Azzouzi  
-**Projet :** Maintenance Prédictive de Moteurs Aéronautiques (IoT)  
-**Statut :** Pipeline MQTT → Kafka → Spark → Delta Lake opérationnel et testé.
+## 4. Résultats vérifiés sur l'ensemble du dataset
+
+| Étape | Résultat observé |
+|---|---|
+| Simulation & Kafka (`test_FD001.txt`) | 13 096 événements valides (100 moteurs) + 3 rejets synthétiques |
+| Couche Bronze Delta (`s3a://lakehouse/bronze/engine_telemetry`) | 13 099 lignes brutes |
+| Porte Great Expectations (entrée Silver) | 13 096 / 13 099 conformes (99,98 %), métriques persistées dans `quality_check_metrics` |
+| Couche Silver (`s3a://lakehouse/silver/engine_telemetry_clean`) | 13 096 lignes uniques (22 colonnes), **80/80 contrôles GE réussis (100 %)** |
+| Couche Quarantaine (`s3a://lakehouse/quarantine/engine_telemetry`) | 3 anomalies isolées avec `rejection_reason` et `check_timestamp` |
+| Entraînement MLlib (`FD001`–`FD004`, 160 359 cycles) | `cmapss_rul_regressor` v1 (`RMSE=20.108`, `R²=0.772`, `FD001 RMSE=18.558`) ; `cmapss_failure_classifier` v1 (`ROC-AUC=0.981`, `F1=0.882`, `FD001 F1=0.968`) |
+| Gold Prédictions & Cube (`bi_gold`) | 13 096 prédictions pour `window_size=5` et 13 096 pour `window_size=10` ; 13 lignes CUBE (100 moteurs, 15 critiques, 85 % de disponibilité) |

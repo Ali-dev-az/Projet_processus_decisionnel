@@ -1,0 +1,70 @@
+-- Jeu de donnees factices Gold (50 lignes gold_engine_predictions + cube associe)
+-- Fourni pour le developpement parallele de Superset / Grafana (Contrat Interface 3)
+
+INSERT INTO gold_engine_predictions (
+    unit_id, time_cycles, event_timestamp, predicted_rul,
+    failure_imminent, criticality_level, window_size_used, model_version
+) VALUES
+(1, 10, '2026-12-06T14:00:00Z', 118.5, 0, 'NORMAL', 5, 'mock_v1'),
+(1, 20, '2026-12-06T14:01:00Z', 108.2, 0, 'NORMAL', 5, 'mock_v1'),
+(1, 30, '2026-12-06T14:02:00Z', 97.4, 0, 'NORMAL', 5, 'mock_v1'),
+(1, 40, '2026-12-06T14:03:00Z', 86.1, 0, 'NORMAL', 5, 'mock_v1'),
+(1, 50, '2026-12-06T14:04:00Z', 74.9, 0, 'NORMAL', 5, 'mock_v1'),
+(2, 25, '2026-12-06T14:05:00Z', 99.0, 0, 'NORMAL', 5, 'mock_v1'),
+(2, 55, '2026-12-06T14:06:00Z', 68.3, 0, 'NORMAL', 5, 'mock_v1'),
+(2, 85, '2026-12-06T14:07:00Z', 37.8, 0, 'VIGILANCE', 5, 'mock_v1'),
+(2, 95, '2026-12-06T14:08:00Z', 27.1, 0, 'VIGILANCE', 5, 'mock_v1'),
+(2, 110, '2026-12-06T14:09:00Z', 12.4, 1, 'CRITIQUE', 5, 'mock_v1'),
+(3, 15, '2026-12-06T14:10:00Z', 121.0, 0, 'NORMAL', 5, 'mock_v1'),
+(3, 45, '2026-12-06T14:11:00Z', 88.5, 0, 'NORMAL', 5, 'mock_v1'),
+(3, 75, '2026-12-06T14:12:00Z', 56.2, 0, 'NORMAL', 5, 'mock_v1'),
+(3, 105, '2026-12-06T14:13:00Z', 29.4, 0, 'VIGILANCE', 5, 'mock_v1'),
+(3, 120, '2026-12-06T14:14:00Z', 14.0, 1, 'CRITIQUE', 5, 'mock_v1'),
+(4, 12, '2026-12-06T14:15:00Z', 124.2, 0, 'NORMAL', 5, 'mock_v1'),
+(4, 42, '2026-12-06T14:16:00Z', 94.0, 0, 'NORMAL', 5, 'mock_v1'),
+(4, 72, '2026-12-06T14:17:00Z', 63.7, 0, 'NORMAL', 5, 'mock_v1'),
+(4, 102, '2026-12-06T14:18:00Z', 33.5, 0, 'VIGILANCE', 5, 'mock_v1'),
+(4, 125, '2026-12-06T14:19:00Z', 9.8, 1, 'CRITIQUE', 5, 'mock_v1'),
+(5, 18, '2026-12-06T14:20:00Z', 114.3, 0, 'NORMAL', 5, 'mock_v1'),
+(5, 38, '2026-12-06T14:21:00Z', 92.6, 0, 'NORMAL', 5, 'mock_v1'),
+(5, 68, '2026-12-06T14:22:00Z', 61.1, 0, 'NORMAL', 5, 'mock_v1'),
+(5, 98, '2026-12-06T14:23:00Z', 31.8, 0, 'VIGILANCE', 5, 'mock_v1'),
+(5, 118, '2026-12-06T14:24:00Z', 11.2, 1, 'CRITIQUE', 5, 'mock_v1'),
+(6, 5, '2026-12-06T14:25:00Z', 125.0, 0, 'NORMAL', 5, 'mock_v1'),
+(6, 35, '2026-12-06T14:26:00Z', 96.4, 0, 'NORMAL', 5, 'mock_v1'),
+(6, 65, '2026-12-06T14:27:00Z', 67.2, 0, 'NORMAL', 5, 'mock_v1'),
+(6, 95, '2026-12-06T14:28:00Z', 38.9, 0, 'VIGILANCE', 5, 'mock_v1'),
+(6, 115, '2026-12-06T14:29:00Z', 19.5, 0, 'VIGILANCE', 5, 'mock_v1'),
+(7, 22, '2026-12-06T14:30:00Z', 110.7, 0, 'NORMAL', 5, 'mock_v1'),
+(7, 52, '2026-12-06T14:31:00Z', 80.1, 0, 'NORMAL', 5, 'mock_v1'),
+(7, 82, '2026-12-06T14:32:00Z', 49.5, 0, 'NORMAL', 5, 'mock_v1'),
+(7, 112, '2026-12-06T14:33:00Z', 21.3, 0, 'VIGILANCE', 5, 'mock_v1'),
+(7, 128, '2026-12-06T14:34:00Z', 6.4, 1, 'CRITIQUE', 5, 'mock_v1'),
+(8, 14, '2026-12-06T14:35:00Z', 119.8, 0, 'NORMAL', 5, 'mock_v1'),
+(8, 44, '2026-12-06T14:36:00Z', 89.2, 0, 'NORMAL', 5, 'mock_v1'),
+(8, 74, '2026-12-06T14:37:00Z', 58.6, 0, 'NORMAL', 5, 'mock_v1'),
+(8, 104, '2026-12-06T14:38:00Z', 28.0, 0, 'VIGILANCE', 5, 'mock_v1'),
+(8, 121, '2026-12-06T14:39:00Z', 13.7, 1, 'CRITIQUE', 5, 'mock_v1'),
+(9, 8, '2026-12-06T14:40:00Z', 123.5, 0, 'NORMAL', 5, 'mock_v1'),
+(9, 28, '2026-12-06T14:41:00Z', 103.1, 0, 'NORMAL', 5, 'mock_v1'),
+(9, 48, '2026-12-06T14:42:00Z', 82.9, 0, 'NORMAL', 5, 'mock_v1'),
+(9, 68, '2026-12-06T14:43:00Z', 62.4, 0, 'NORMAL', 5, 'mock_v1'),
+(9, 88, '2026-12-06T14:44:00Z', 42.0, 0, 'NORMAL', 5, 'mock_v1'),
+(10, 30, '2026-12-06T14:45:00Z', 95.3, 0, 'NORMAL', 5, 'mock_v1'),
+(10, 60, '2026-12-06T14:46:00Z', 65.0, 0, 'NORMAL', 5, 'mock_v1'),
+(10, 90, '2026-12-06T14:47:00Z', 35.1, 0, 'VIGILANCE', 5, 'mock_v1'),
+(10, 114, '2026-12-06T14:48:00Z', 14.9, 1, 'CRITIQUE', 5, 'mock_v1'),
+(10, 126, '2026-12-06T14:49:00Z', 4.2, 1, 'CRITIQUE', 5, 'mock_v1')
+ON CONFLICT (unit_id, time_cycles, window_size_used) DO NOTHING;
+
+INSERT INTO gold_cube_fleet_health (
+    criticality_level, cycle_bucket, window_size_used,
+    engine_count, avg_predicted_rul, min_predicted_rul,
+    imminent_failure_count, fleet_availability_pct
+) VALUES
+('NORMAL', '0-50', 5, 10, 105.2, 74.9, 0, 100.0),
+('NORMAL', '51-100', 5, 7, 61.9, 42.0, 0, 100.0),
+('VIGILANCE', '51-100', 5, 5, 34.1, 27.1, 0, 100.0),
+('VIGILANCE', '100+', 5, 5, 26.3, 19.5, 0, 100.0),
+('CRITIQUE', '100+', 5, 7, 10.6, 4.2, 7, 0.0),
+(NULL, NULL, 5, 10, 65.4, 4.2, 7, 30.0);

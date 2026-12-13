@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "7b72eac7-7405-4393-b84a-9f2593d4469e",
+      "name": "bronze_telemetry_asset"
+    },
+    "batch_definition": {
+      "id": "bb429a28-7e5c-40dd-811c-888599a9b617",
+      "name": "bronze_batch"
+    },
+    "datasource": {
+      "id": "039c8c45-5680-4221-8870-edb6e040d19c",
+      "name": "bronze_pandas_datasource"
+    }
+  },
+  "id": "fba0f2c0-aa2e-4ffd-b330-235580841e7a",
+  "name": "bronze_validation",
+  "suite": {
+    "id": "81c74f9a-054e-423f-b935-8551d44a77ed",
+    "name": "bronze_quality_suite"
+  }
+}
